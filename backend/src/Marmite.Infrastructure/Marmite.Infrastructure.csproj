@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Marmite.Application\Marmite.Application.csproj" />
+    <ProjectReference Include="..\Marmite.Domain\Marmite.Domain.csproj" />
+    <ProjectReference Include="..\Marmite.SharedKernel\Marmite.SharedKernel.csproj" />
+    <ProjectReference Include="..\Marmite.Persistence\Marmite.Persistence.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

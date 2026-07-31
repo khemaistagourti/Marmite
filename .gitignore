@@ -1,0 +1,45 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build
+bin/
+obj/
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# NuGet
+*.nupkg
+
+# Publish
+publish/
+
+# Docker
+**/.docker/
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Environment
+.env
+.env.*
+
+# Node
+node_modules/
+
+# Coverage
+TestResults/
+coverage/
+
+# JetBrains
+_ReSharper*/
+*.DotSettings.user

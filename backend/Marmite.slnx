@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Marmite.Api/Marmite.Api.csproj" />
+    <Project Path="src/Marmite.Application/Marmite.Application.csproj" />
+    <Project Path="src/Marmite.Contracts/Marmite.Contracts.csproj" />
+    <Project Path="src/Marmite.Domain/Marmite.Domain.csproj" />
+    <Project Path="src/Marmite.Infrastructure/Marmite.Infrastructure.csproj" />
+    <Project Path="src/Marmite.Persistence/Marmite.Persistence.csproj" />
+    <Project Path="src/Marmite.SharedKernel/Marmite.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Marmite.IntegrationTests/Marmite.IntegrationTests.csproj" />
+    <Project Path="tests/Marmite.UnitTests/Marmite.UnitTests.csproj" />
+  </Folder>
+</Solution>
