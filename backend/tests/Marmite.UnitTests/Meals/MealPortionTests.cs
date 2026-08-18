@@ -1,3 +1,4 @@
+using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
 
 namespace Marmite.UnitTests.Meals;
@@ -9,6 +10,7 @@ public sealed class MealPortionTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.MainDish);
 
         var portion = MealPortion.Create(
@@ -25,6 +27,7 @@ public sealed class MealPortionTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.MainDish);
 
         var portion = MealPortion.Create(
@@ -44,6 +47,7 @@ public sealed class MealPortionTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.MainDish);
 
         var portion = MealPortion.Create(
@@ -63,6 +67,7 @@ public sealed class MealPortionTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.MainDish);
 
         var portion = MealPortion.Create(

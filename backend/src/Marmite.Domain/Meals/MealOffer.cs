@@ -1,3 +1,4 @@
+using Marmite.Domain.Cooks;
 using Marmite.SharedKernel.Primitives;
 
 namespace Marmite.Domain.Meals;
@@ -9,13 +10,17 @@ public sealed class MealOffer
 
     private MealOffer(
         MealId id,
+        CookId cookId,
         MealType type)
     {
         Id = id;
+        CookId = cookId;
         Type = type;
     }
 
     public MealId Id { get; }
+
+    public CookId CookId { get; }
 
     public MealType Type { get; }
 
@@ -27,9 +32,27 @@ public sealed class MealOffer
 
     public static MealOffer Create(
         MealId id,
+        CookId cookId,
         MealType type)
     {
-        return new MealOffer(id, type);
+        if (id.IsEmpty)
+        {
+            throw new ArgumentException(
+                "Meal offer id cannot be empty.",
+                nameof(id));
+        }
+
+        if (cookId.IsEmpty)
+        {
+            throw new ArgumentException(
+                "Cook id cannot be empty.",
+                nameof(cookId));
+        }
+
+        return new MealOffer(
+            id,
+            cookId,
+            type);
     }
 
     public Result AddContainer(ServingContainerType container)
@@ -60,23 +83,25 @@ public sealed class MealOffer
         };
     }
 
-    public IReadOnlyList<MealRequirement> MissingSafetyRequirements()
+    public IReadOnlyList<MealRequirement> MissingRequirements()
     {
         return MealRequirements
             .For(Type)
-            .Where(requirement =>
-                requirement.IsSafetyCritical &&
-                !Provides(requirement))
+            .Where(requirement => !Provides(requirement))
+            .ToList();
+    }
+
+    public IReadOnlyList<MealRequirement> MissingSafetyRequirements()
+    {
+        return MissingRequirements()
+            .Where(requirement => requirement.IsSafetyCritical)
             .ToList();
     }
 
     public IReadOnlyList<MealRequirement> MissingOptionalRequirements()
     {
-        return MealRequirements
-            .For(Type)
-            .Where(requirement =>
-                !requirement.IsSafetyCritical &&
-                !Provides(requirement))
+        return MissingRequirements()
+            .Where(requirement => !requirement.IsSafetyCritical)
             .ToList();
     }
 }

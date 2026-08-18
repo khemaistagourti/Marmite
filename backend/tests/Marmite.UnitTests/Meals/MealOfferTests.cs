@@ -1,3 +1,4 @@
+using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
 
 namespace Marmite.UnitTests.Meals;
@@ -9,6 +10,7 @@ public sealed class MealOfferTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.Soup);
 
         var missing = offer.MissingSafetyRequirements();
@@ -26,6 +28,7 @@ public sealed class MealOfferTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.Soup);
 
         var missing = offer.MissingSafetyRequirements();
@@ -42,6 +45,7 @@ public sealed class MealOfferTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.Soup);
 
         var missing = offer.MissingOptionalRequirements();
@@ -59,6 +63,7 @@ public sealed class MealOfferTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.Soup);
 
         offer.AddContainer(ServingContainerType.SoupContainer);
@@ -73,6 +78,7 @@ public sealed class MealOfferTests
     {
         var offer = MealOffer.Create(
             MealId.New(),
+            CookId.New(),
             MealType.Soup);
 
         offer.AddUtensil(UtensilType.Spoon);
@@ -80,5 +86,28 @@ public sealed class MealOfferTests
         var missing = offer.MissingOptionalRequirements();
 
         Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void Create_should_assign_cook()
+    {
+        var cookId = CookId.New();
+
+        var offer = MealOffer.Create(
+            MealId.New(),
+            cookId,
+            MealType.MainDish);
+
+        Assert.Equal(cookId, offer.CookId);
+    }
+
+    [Fact]
+    public void Create_should_reject_empty_cook_id()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            MealOffer.Create(
+                MealId.New(),
+                CookId.Empty,
+                MealType.MainDish));
     }
 }
