@@ -1,0 +1,66 @@
+using Marmite.SharedKernel.Primitives;
+
+namespace Marmite.Domain.Meals;
+
+public sealed class MealPortion
+{
+    private MealPortion(
+        MealPortionId id,
+        MealOffer offer)
+    {
+        Id = id;
+        Offer = offer;
+        Status = MealPortionStatus.Available;
+    }
+
+    public MealPortionId Id { get; }
+
+    public MealOffer Offer { get; }
+
+    public MealPortionStatus Status { get; private set; }
+
+    public static MealPortion Create(
+        MealPortionId id,
+        MealOffer offer)
+    {
+        ArgumentNullException.ThrowIfNull(offer);
+
+        if (id.IsEmpty)
+        {
+            throw new ArgumentException(
+                "Meal portion id cannot be empty.",
+                nameof(id));
+        }
+
+        return new MealPortion(id, offer);
+    }
+
+    public Result Reserve()
+        => ChangeStatus(MealPortionStatus.Reserved);
+
+    public Result MarkReadyForPickup()
+        => ChangeStatus(MealPortionStatus.ReadyForPickup);
+
+    public Result MarkPickedUp()
+        => ChangeStatus(MealPortionStatus.PickedUp);
+
+    public Result Expire()
+        => ChangeStatus(MealPortionStatus.Expired);
+
+    public Result Cancel()
+        => ChangeStatus(MealPortionStatus.Cancelled);
+    private Result ChangeStatus(MealPortionStatus nextStatus)
+    {
+        if (!MealPortionTransition.IsAllowed(Status, nextStatus))
+        {
+            return Result.Failure(
+                new Error(
+                    "MealPortion.InvalidTransition",
+                    $"Transition from {Status} to {nextStatus} is not allowed."));
+        }
+
+        Status = nextStatus;
+
+        return Result.Success();
+    }
+}

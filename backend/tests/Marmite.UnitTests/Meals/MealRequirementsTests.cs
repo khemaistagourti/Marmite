@@ -48,9 +48,9 @@ public sealed class MealRequirementsTests
         var requirements = MealRequirements.For(MealType.Soup);
 
         var containerRequirement = Assert.Single(
-            requirements.Where(
+            requirements, 
                 requirement =>
-                    requirement.Type == MealRequirementType.Container));
+                    requirement.Type == MealRequirementType.Container);
 
         Assert.True(containerRequirement.IsSafetyCritical);
     }
