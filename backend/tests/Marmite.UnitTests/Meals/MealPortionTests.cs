@@ -170,4 +170,25 @@ public sealed class MealPortionTests
             MealPortionStatus.Expired,
             portion.Status);
     }
+
+    [Fact]
+    public void Soup_with_container_but_without_spoon_has_only_optional_requirement_missing()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.Soup);
+
+        offer.AddContainer(ServingContainerType.SoupContainer);
+
+        var missing = offer.MissingRequirements();
+
+        var requirement = Assert.Single(missing);
+
+        Assert.Equal(MealRequirementType.Utensil, requirement.Type);
+        Assert.Equal(
+            (int)UtensilType.Spoon,
+            requirement.ItemType);
+        Assert.False(requirement.IsSafetyCritical);
+    }
 }
