@@ -83,4 +83,91 @@ public sealed class MealPortionTests
             MealPortionStatus.Cancelled,
             portion.Status);
     }
+
+    [Fact]
+    public void ReadyForPickup_should_move_reserved_portion_to_ready()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        portion.Reserve();
+
+        var result = portion.MarkReadyForPickup();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            MealPortionStatus.ReadyForPickup,
+            portion.Status);
+    }
+
+    [Fact]
+    public void PickedUp_should_move_ready_portion_to_picked_up()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        portion.Reserve();
+        portion.MarkReadyForPickup();
+
+        var result = portion.MarkPickedUp();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            MealPortionStatus.PickedUp,
+            portion.Status);
+    }
+
+    [Fact]
+    public void Expire_should_be_allowed_when_available()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        var result = portion.Expire();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            MealPortionStatus.Expired,
+            portion.Status);
+    }
+
+    [Fact]
+    public void Expire_should_be_allowed_when_reserved()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        portion.Reserve();
+
+        var result = portion.Expire();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            MealPortionStatus.Expired,
+            portion.Status);
+    }
 }
