@@ -29,6 +29,7 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish);
+        offer.AddContainer(ServingContainerType.FoodBox);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -69,7 +70,7 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish);
-
+        offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
             offer);
@@ -91,7 +92,7 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish);
-
+        offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
             offer);
@@ -113,7 +114,7 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish);
-
+        offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
             offer);
@@ -136,7 +137,7 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish);
-
+        offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
             offer);
@@ -156,6 +157,7 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish);
+        offer.AddContainer(ServingContainerType.FoodBox);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -191,4 +193,59 @@ public sealed class MealPortionTests
             requirement.ItemType);
         Assert.False(requirement.IsSafetyCritical);
     }
+    [Fact]
+    public void Portion_with_missing_safety_requirement_cannot_be_reserved()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.Soup);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        var result = portion.Reserve();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            "MealPortion.MissingSafetyRequirements",
+            result.Error.Code);
+
+        Assert.Equal(
+            MealPortionStatus.Available,
+            portion.Status);
+    }
+
+    [Fact]
+    public void Soup_with_spoon_has_no_missing_optional_requirement()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.Soup);
+
+        offer.AddUtensil(UtensilType.Spoon);
+
+        var missing = offer.MissingOptionalRequirements();
+
+        Assert.Empty(missing);
+    }
+
+    [Fact]
+    public void Soup_with_container_and_spoon_has_no_missing_requirements()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.Soup);
+
+        offer.AddContainer(ServingContainerType.SoupContainer);
+        offer.AddUtensil(UtensilType.Spoon);
+
+        var missing = offer.MissingRequirements();
+
+        Assert.Empty(missing);
+    }
+     
 }

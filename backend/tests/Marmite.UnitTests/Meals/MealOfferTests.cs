@@ -110,4 +110,18 @@ public sealed class MealOfferTests
                 CookId.Empty,
                 MealType.MainDish));
     }
+    [Fact]
+    public void Safety_critical_requirement_cannot_be_taken_over_by_customer()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.Soup);
+
+        var missing = offer.MissingSafetyRequirements();
+
+        var requirement = Assert.Single(missing);
+
+        Assert.True(requirement.IsSafetyCritical);
+    }
 }

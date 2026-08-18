@@ -36,7 +36,17 @@ public sealed class MealPortion
     }
 
     public Result Reserve()
-        => ChangeStatus(MealPortionStatus.Reserved);
+    {
+        if (Offer.MissingSafetyRequirements().Count > 0)
+        {
+            return Result.Failure(
+                new Error(
+                    "MealPortion.MissingSafetyRequirements",
+                    "Meal portion cannot be reserved because safety requirements are missing."));
+        }
+
+        return ChangeStatus(MealPortionStatus.Reserved);
+    }
 
     public Result MarkReadyForPickup()
         => ChangeStatus(MealPortionStatus.ReadyForPickup);
