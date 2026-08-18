@@ -95,4 +95,43 @@ public sealed class CookTests
 
         Assert.Equal(CookStatus.Deactivated, cook.Status);
     }
+    [Fact]
+    public void Rejected_cook_cannot_be_deactivated()
+    {
+        var cook = Cook.Create(CookId.New());
+
+        cook.Reject();
+
+        var result = cook.Deactivate();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            "Cook.InvalidStatusTransition",
+            result.Error.Code);
+
+        Assert.Equal(
+            CookStatus.Rejected,
+            cook.Status);
+    }
+    [Fact]
+    public void Suspended_cook_can_be_deactivated()
+    {
+        var cook = Cook.Create(CookId.New());
+
+        cook.Activate();
+        cook.Suspend();
+
+        var result = cook.Deactivate();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            CookStatus.Deactivated,
+            cook.Status);
+    }
+    [Fact]
+    public void Create_should_reject_empty_id()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            Cook.Create(CookId.Empty));
+    }
 }

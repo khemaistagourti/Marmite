@@ -18,6 +18,13 @@ public sealed class Cook
 
     public static Cook Create(CookId id)
     {
+        if (id.IsEmpty)
+        {
+            throw new ArgumentException(
+                "Cook id cannot be empty.",
+                nameof(id));
+        }
+
         return new Cook(
             id,
             CookStatus.PendingValidation);
