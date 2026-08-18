@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Marmite.Domain\Marmite.Domain.csproj" />
     <ProjectReference Include="..\..\src\Marmite.Application\Marmite.Application.csproj" />
+    <ProjectReference Include="..\..\src\Marmite.SharedKernel\Marmite.SharedKernel.csproj" />
   </ItemGroup>
 
 </Project>
