@@ -292,4 +292,58 @@ public sealed class OrderTests
             OrderStatus.Confirmed,
             order.Status);
     }
+    [Fact]
+    public void Complete_should_move_ready_order_to_completed()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup();
+
+        var result = order.Complete();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            OrderStatus.Completed,
+            order.Status);
+    }
+
+    [Fact]
+    public void Complete_should_fail_when_pickup_code_is_used_a_second_time()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup();
+
+        var firstResult = order.Complete(order.PickupCode);
+
+        var secondResult = order.Complete(order.PickupCode);
+
+        Assert.True(firstResult.IsSuccess);
+
+        Assert.True(secondResult.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidStatus",
+            secondResult.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.Completed,
+            order.Status);
+    }
+
+
 }
