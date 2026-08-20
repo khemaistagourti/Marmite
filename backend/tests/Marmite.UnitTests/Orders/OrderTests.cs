@@ -141,4 +141,83 @@ public sealed class OrderTests
             OrderStatus.Confirmed,
             order.Status);
     }
+    [Fact]
+    public void Confirm_should_fail_when_order_is_already_confirmed()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        var firstResult = order.Confirm();
+        var secondResult = order.Confirm();
+
+        Assert.True(firstResult.IsSuccess);
+        Assert.True(secondResult.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidStatus",
+            secondResult.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.Confirmed,
+            order.Status);
+    }
+    [Fact]
+    public void MarkReadyForPickup_should_move_confirmed_order_to_ready_for_pickup()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+
+        var result = order.MarkReadyForPickup();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            OrderStatus.ReadyForPickup,
+            order.Status);
+    }
+    [Fact]
+    public void MarkReadyForPickup_should_fail_when_order_is_not_confirmed()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        var result = order.MarkReadyForPickup();
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidStatus",
+            result.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.Pending,
+            order.Status);
+    }
+    [Fact]
+    public void Create_should_generate_a_pickup_code()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        Assert.False(string.IsNullOrWhiteSpace(order.PickupCode));
+        Assert.Equal(6, order.PickupCode.Length);
+    }
+
 }

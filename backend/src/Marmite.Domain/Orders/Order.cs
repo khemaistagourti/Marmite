@@ -8,10 +8,11 @@ public sealed class Order
     {
         Line = line;
         Status = OrderStatus.Pending;
+        PickupCode = GeneratePickupCode();
     }
 
     public OrderLine Line { get; }
-
+    public string PickupCode { get; }
     public OrderStatus Status { get; private set; }
 
     public static Order Create(OrderLine line)
@@ -20,7 +21,12 @@ public sealed class Order
 
         return new Order(line);
     }
-
+    private static string GeneratePickupCode()
+    {
+        return Random.Shared
+            .Next(100000, 1000000)
+            .ToString();
+    }
     public Result Confirm()
     {
         if (Status != OrderStatus.Pending)
@@ -40,6 +46,20 @@ public sealed class Order
         }
 
         Status = OrderStatus.Confirmed;
+
+        return Result.Success();
+    }
+    public Result MarkReadyForPickup()
+    {
+        if (Status != OrderStatus.Confirmed)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidStatus",
+                    "Order can only be marked ready for pickup when it is confirmed."));
+        }
+
+        Status = OrderStatus.ReadyForPickup;
 
         return Result.Success();
     }
