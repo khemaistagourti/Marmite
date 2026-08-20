@@ -1,5 +1,11 @@
-var builder = WebApplication.CreateBuilder(args);
+using Marmite.Persistence.Database;
+using Microsoft.EntityFrameworkCore;
 
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<MarmiteDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("MarmiteDatabase")));
 // Services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

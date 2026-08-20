@@ -7,7 +7,7 @@
 
 ---
 
-## 1. Principes généraux
+# 1. Principes généraux
 
 ### BR-001 — Le métier prime sur la technique
 
@@ -92,6 +92,26 @@ L'état « repas préparé » ne signifie pas automatiquement que le repas peut 
 
 La remise doit respecter toutes les conditions nécessaires.
 
+## BR-204 — Une offre de repas possède une quantité disponible
+
+Une offre de repas possède une quantité de portions disponibles.
+
+Cette quantité représente les portions qui peuvent encore être affectées à des commandes.
+
+La quantité disponible doit être strictement positive lors de la création d'une offre.
+
+## BR-205 — Une réservation réduit la quantité disponible
+
+Lorsqu'une ou plusieurs portions sont réservées sur une offre de repas, la quantité disponible est diminuée de la quantité réservée.
+
+La quantité disponible ne doit jamais devenir négative.
+
+## BR-206 — Une réservation supérieure à la disponibilité doit être refusée
+
+Une quantité supérieure à la quantité actuellement disponible ne peut pas être réservée.
+
+Une réservation refusée ne doit pas modifier la quantité disponible.
+
 ---
 
 # 5. Commande
@@ -101,6 +121,13 @@ La remise doit respecter toutes les conditions nécessaires.
 Une commande ne doit pas être représentée uniquement par un booléen payé/non payé.
 
 Elle possède différents états correspondant à son cycle de vie.
+
+Les états actuellement définis sont :
+
+- `Pending` ;
+- `Confirmed` ;
+- `ReadyForPickup` ;
+- `Completed`.
 
 ## BR-302 — Une commande doit être traçable
 
@@ -119,7 +146,6 @@ Exemples :
 - remboursement ;
 - litige éventuel.
 
----
 ## BR-303 — Une commande ne peut pas contenir plus de portions réellement disponibles
 
 La quantité demandée par le client représente la quantité souhaitée.
@@ -136,35 +162,173 @@ Exemple :
 - la commande ne doit pas être considérée comme prête à être remise tant que la quantité attendue n'est pas satisfaite.
 
 Une commande partiellement satisfaite ne doit donc pas pouvoir être considérée comme `ReadyForPickup`.
-# 6. Paiement
 
-## BR-401 — Le paiement est effectué avant la remise
+## BR-304 — Une ligne de commande possède une quantité demandée
 
-Le client doit avoir effectué le paiement avant de se présenter au cuisinier pour récupérer son repas.
+Chaque ligne de commande possède une quantité demandée.
 
-## BR-402 — La validation du code confirme l'autorisation de remise
+Cette quantité représente le nombre de portions souhaitées par le client.
+
+La quantité demandée doit être strictement supérieure à zéro.
+
+## BR-305 — Une ligne de commande possède une quantité allouée
+
+Chaque ligne de commande conserve la quantité de portions qui lui ont effectivement été allouées.
+
+Lors de sa création, la quantité allouée est égale à zéro.
+
+## BR-306 — Une allocation peut être partielle
+
+Une ligne de commande peut être partiellement allouée.
+
+Une allocation partielle ne rend pas automatiquement la commande prête à être remise.
+
+Exemple :
+
+- quantité demandée : 3 ;
+- quantité allouée : 1 ;
+- la ligne est partiellement satisfaite ;
+- la commande reste `Pending`.
+
+## BR-307 — Une allocation ne peut pas dépasser la quantité demandée
+
+La quantité totale allouée à une ligne de commande ne doit jamais dépasser la quantité demandée.
+
+Toute allocation qui ferait dépasser cette quantité doit être refusée.
+
+Une allocation refusée ne doit pas modifier la quantité déjà allouée.
+
+## BR-308 — Une allocation doit être strictement positive
+
+Une allocation de zéro ou une quantité négative doit être refusée.
+
+Une allocation refusée ne doit pas modifier la quantité déjà allouée.
+
+## BR-309 — Une ligne est entièrement allouée lorsque les quantités correspondent
+
+Une ligne de commande est considérée comme entièrement allouée lorsque :
+
+`AllocatedQuantity == Quantity`.
+
+Une ligne partiellement ou non allouée n'est pas considérée comme entièrement allouée.
+
+## BR-310 — Une commande créée est en attente
+
+Lorsqu'une commande est créée, son statut initial est `Pending`.
+
+Une commande nouvellement créée ne doit pas être considérée comme confirmée.
+
+## BR-311 — Une commande ne peut être confirmée que si toutes ses quantités sont allouées
+
+Une commande `Pending` ne peut passer à `Confirmed` que lorsque toutes les quantités demandées ont été entièrement allouées.
+
+Si une ligne de commande n'est pas entièrement allouée, la confirmation doit être refusée.
+
+## BR-312 — Une confirmation réussie fait passer la commande à `Confirmed`
+
+Lorsqu'une commande `Pending` est entièrement allouée et que la confirmation réussit, son statut devient `Confirmed`.
+
+## BR-313 — Une commande déjà confirmée ne peut pas être reconfirmée
+
+Une commande ne peut être confirmée que lorsqu'elle est dans l'état `Pending`.
+
+Toute tentative de confirmation depuis un autre état doit être refusée.
+
+## BR-314 — Une commande ne peut être prête à récupérer qu'après confirmation
+
+Une commande ne peut passer à `ReadyForPickup` que depuis l'état `Confirmed`.
+
+Une commande `Pending` ne peut pas être directement considérée comme `ReadyForPickup`.
+
+## BR-315 — Une commande partiellement allouée ne peut pas être prête à récupérer
+
+Une commande dont les quantités demandées ne sont pas entièrement allouées ne peut pas passer à `ReadyForPickup`.
+
+La préparation ou la disponibilité physique d'un repas ne suffit pas à satisfaire cette règle.
+
+## BR-316 — Le passage à `ReadyForPickup` est explicite
+
+Le statut `ReadyForPickup` doit résulter d'une transition métier explicite.
+
+Le simple fait qu'une commande soit confirmée ne doit pas automatiquement modifier son statut.
+
+## BR-317 — Une commande doit être confirmée avant d'être prête à récupérer
+
+La transition valide du cycle de commande est :
+
+`Pending → Confirmed → ReadyForPickup`.
+
+Une transition directe :
+
+`Pending → ReadyForPickup`
+
+n'est pas autorisée.
+
+## BR-318 — Une commande prête à récupérer doit pouvoir être identifiée
+
+Lorsqu'une commande est prête à être récupérée, son état doit permettre au système et au cuisinier de savoir qu'elle peut entrer dans le parcours de remise.
+
+---
+
+# 6. Code de remise
+
+## BR-401 — Une commande possède un code de remise
+
+Une commande possède un code permettant d'identifier l'autorisation de remise au client.
+
+Le code est généré lors de la création de la commande.
+
+## BR-402 — Le code de remise doit être présenté lors de la récupération
 
 Le client présente un code de validation au cuisinier.
 
 La validation du code permet de vérifier que la remise du repas est autorisée.
 
-## BR-403 — Le cuisinier ne doit pas accepter un code invalide
+## BR-403 — Le code de remise ne constitue pas à lui seul une autorisation
 
-Un code invalide, expiré, déjà utilisé ou associé à une commande non éligible à la remise ne doit pas permettre la remise du repas.
+La possession d'un code ne doit pas suffire à autoriser la remise.
 
-## BR-404 — Un code de remise doit être à usage contrôlé
+Le système doit également vérifier que la commande est dans un état permettant la remise.
+
+## BR-404 — Un code invalide ne doit pas permettre la remise
+
+Un code invalide, inexistant, expiré, déjà utilisé ou associé à une commande non éligible à la remise ne doit pas permettre la remise du repas.
+
+## BR-405 — Un code de remise doit être à usage contrôlé
 
 Une même autorisation de remise ne doit pas pouvoir être utilisée plusieurs fois pour récupérer plusieurs fois le même repas.
 
 ---
 
-# 7. Moyens de paiement
+# 7. Paiement
 
-## BR-501 — Carte bancaire
+## BR-501 — Le paiement est effectué avant la remise
+
+Le client doit avoir effectué le paiement avant de se présenter au cuisinier pour récupérer son repas.
+
+## BR-502 — La validation du code confirme l'autorisation de remise
+
+Le client présente un code de validation au cuisinier.
+
+La validation du code permet de vérifier que la remise du repas est autorisée.
+
+## BR-503 — Le cuisinier ne doit pas accepter un paiement non autorisé
+
+Une commande dont le paiement n'est pas valide ne doit pas pouvoir être remise au client.
+
+## BR-504 — Une commande non éligible ne doit pas pouvoir être remise
+
+Même si un paiement a été effectué, une commande qui n'est pas dans un état autorisant la remise ne doit pas pouvoir être remise.
+
+---
+
+# 8. Moyens de paiement
+
+## BR-601 — Carte bancaire
 
 Marmite doit pouvoir accepter un paiement par carte bancaire.
 
-## BR-502 — Carte restaurant
+## BR-602 — Carte restaurant
 
 Marmite doit prévoir la possibilité d'accepter un paiement par carte restaurant lorsque le moyen de paiement et le cadre réglementaire le permettent.
 
@@ -172,7 +336,7 @@ Le paiement doit rester entièrement informatisé.
 
 Aucun ticket papier ne doit être nécessaire au fonctionnement normal du parcours.
 
-## BR-503 — Le moyen de paiement ne change pas le processus de remise
+## BR-603 — Le moyen de paiement ne change pas le processus de remise
 
 Quel que soit le moyen de paiement utilisé, le cuisinier doit pouvoir vérifier l'autorisation de remise selon le même principe métier.
 
@@ -180,25 +344,25 @@ Le paiement étant effectué avant la présentation au cuisinier, celui-ci ne do
 
 ---
 
-# 8. Traçabilité
+# 9. Traçabilité
 
-## BR-601 — Les opérations importantes doivent être traçables
+## BR-701 — Les opérations importantes doivent être traçables
 
 Marmite doit conserver les informations nécessaires permettant de comprendre ce qui s'est passé lors d'une commande.
 
-## BR-602 — Les événements critiques ne doivent pas être silencieux
+## BR-702 — Les événements critiques ne doivent pas être silencieux
 
 Les opérations ayant un impact financier, sanitaire ou opérationnel important doivent laisser une trace exploitable.
 
 ---
 
-# 9. Sécurité
+# 10. Sécurité
 
-## BR-701 — La sécurité ne doit pas dépendre du client
+## BR-801 — La sécurité ne doit pas dépendre du client
 
 Les contrôles critiques doivent être effectués côté serveur.
 
-## BR-702 — Une validation côté interface ne constitue pas une validation métier
+## BR-802 — Une validation côté interface ne constitue pas une validation métier
 
 Le fait qu'une application cliente affiche une action comme autorisée ne signifie pas que l'opération est réellement autorisée.
 
@@ -206,25 +370,25 @@ Le serveur doit appliquer les règles métier.
 
 ---
 
-# 10. Évolution des règles
+# 11. Évolution des règles
 
-## BR-801 — Toute nouvelle règle validée doit être documentée
+## BR-901 — Toute nouvelle règle validée doit être documentée
 
 Lorsqu'une nouvelle règle métier est validée, elle doit être ajoutée à ce document.
 
-## BR-802 — Une modification de règle doit être explicitement décidée
+## BR-902 — Une modification de règle doit être explicitement décidée
 
 Une règle existante ne doit pas être modifiée uniquement pour résoudre un problème technique.
 
 La modification doit être discutée et validée.
 
-## BR-803 — Les tests doivent suivre les règles
+## BR-903 — Les tests doivent suivre les règles
 
 Lorsqu'une règle métier change, les tests correspondants doivent être créés, modifiés ou supprimés.
 
 ---
 
-# 11. Règles à préciser
+# 12. Règles à préciser
 
 Cette section contient les sujets identifiés mais qui nécessitent encore une décision métier.
 
@@ -249,3 +413,8 @@ Cette section contient les sujets identifiés mais qui nécessitent encore une d
 - Commissions de la plateforme.
 - Gestion des frais.
 - Gestion fiscale et obligations réglementaires.
+- Gestion d'une commande comportant plusieurs lignes.
+- Gestion d'une commande partiellement disponible.
+- Comportement en cas d'échec d'allocation après une réservation.
+- Libération d'une quantité réservée lorsqu'une commande est annulée.
+- Concurrence entre plusieurs réservations simultanées.

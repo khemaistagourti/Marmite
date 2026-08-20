@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: marmite-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: marmite
+      POSTGRES_USER: marmite
+      POSTGRES_PASSWORD: marmite_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - marmite-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  marmite-postgres-data:

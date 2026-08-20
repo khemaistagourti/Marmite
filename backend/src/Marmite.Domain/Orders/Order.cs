@@ -63,4 +63,40 @@ public sealed class Order
 
         return Result.Success();
     }
+    public Result Complete(string pickupCode)
+    {
+        if (Status != OrderStatus.ReadyForPickup)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidStatus",
+                    "Order can only be completed when it is ready for pickup."));
+        }
+
+        if (pickupCode != PickupCode)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidPickupCode",
+                    "The pickup code is invalid."));
+        }
+
+        Status = OrderStatus.Completed;
+
+        return Result.Success();
+    }
+    public Result Complete()
+    {
+        if (Status != OrderStatus.ReadyForPickup)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidStatus",
+                    "Order can only be completed when it is ready for pickup."));
+        }
+
+        Status = OrderStatus.Completed;
+
+        return Result.Success();
+    }
 }

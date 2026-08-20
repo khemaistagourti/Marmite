@@ -219,5 +219,77 @@ public sealed class OrderTests
         Assert.False(string.IsNullOrWhiteSpace(order.PickupCode));
         Assert.Equal(6, order.PickupCode.Length);
     }
+    [Fact]
+    public void Complete_should_move_ready_order_to_completed_when_pickup_code_is_valid()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
 
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup();
+
+        var result = order.Complete(order.PickupCode);
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            OrderStatus.Completed,
+            order.Status);
+    }
+    [Fact]
+    public void Complete_should_fail_when_pickup_code_is_invalid()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup();
+
+        var result = order.Complete("000000");
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidPickupCode",
+            result.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.ReadyForPickup,
+            order.Status);
+    }
+    [Fact]
+    public void Complete_should_fail_when_order_is_not_ready_for_pickup()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+
+        var result = order.Complete(order.PickupCode);
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidStatus",
+            result.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.Confirmed,
+            order.Status);
+    }
 }
