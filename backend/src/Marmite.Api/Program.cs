@@ -1,11 +1,21 @@
+using Marmite.Application.Meals;
+using Marmite.Application.Meals.ReserveMealQuantity;
+using Marmite.Infrastructure.Meals;
 using Marmite.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
-
 var builder = WebApplication.CreateBuilder(args);
+Console.WriteLine(
+    $"ENV={builder.Environment.EnvironmentName} | " +
+    $"CONNECTION={builder.Configuration.GetConnectionString("MarmiteDatabase")}");
+
 builder.Services.AddDbContext<MarmiteDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("MarmiteDatabase")));
+
+builder.Services.AddScoped<IMealOfferRepository, MealOfferRepository>();
+builder.Services.AddScoped<ReserveMealQuantityHandler>();
+
 // Services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
