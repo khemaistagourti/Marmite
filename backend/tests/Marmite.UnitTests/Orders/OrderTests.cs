@@ -1,0 +1,144 @@
+using Marmite.Domain.Meals;
+using Marmite.Domain.Orders;
+
+namespace Marmite.UnitTests.Orders;
+
+public sealed class OrderTests
+{
+    [Fact]
+    public void Create_should_start_as_pending()
+    {
+        var mealId = MealId.New();
+
+        var line = OrderLine.Create(
+            mealId,
+            3);
+
+        var order = Order.Create(line);
+
+        Assert.Equal(
+            OrderStatus.Pending,
+            order.Status);
+    }
+    [Fact]
+    public void Order_should_not_be_ready_when_allocated_quantity_is_less_than_requested_quantity()
+    {
+        var mealId = MealId.New();
+
+        var line = OrderLine.Create(
+            mealId,
+            3);
+
+        var order = Order.Create(line);
+
+        Assert.Equal(3, order.Line.Quantity);
+        Assert.Equal(0, order.Line.AllocatedQuantity);
+    }
+    [Fact]
+    public void OrderLine_should_be_ready_when_allocated_quantity_reaches_requested_quantity()
+    {
+        var mealId = MealId.New();
+
+        var line = OrderLine.Create(
+            mealId,
+            3);
+
+        line.Allocate(3);
+
+        Assert.Equal(3, line.AllocatedQuantity);
+    }
+    [Fact]
+    public void OrderLine_should_not_allow_allocating_more_than_requested_quantity()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var result = line.Allocate(4);
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "OrderLine.AllocationExceedsQuantity",
+            result.Error.Code);
+
+        Assert.Equal(
+            0,
+            line.AllocatedQuantity);
+    }
+    [Fact]
+    public void OrderLine_should_allow_partial_allocation()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var firstResult = line.Allocate(1);
+        var secondResult = line.Allocate(2);
+
+        Assert.True(firstResult.IsSuccess);
+        Assert.True(secondResult.IsSuccess);
+
+        Assert.Equal(
+            3,
+            line.AllocatedQuantity);
+    }
+    [Fact]
+    public void OrderLine_should_be_fully_allocated_when_allocated_quantity_reaches_requested_quantity()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(1);
+        line.Allocate(2);
+
+        Assert.True(line.IsFullyAllocated);
+    }
+    [Fact]
+    public void OrderLine_should_not_be_fully_allocated_when_allocated_quantity_is_insufficient()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(1);
+
+        Assert.False(line.IsFullyAllocated);
+    }
+    [Fact]
+    public void Order_should_not_be_confirmed_when_line_is_not_fully_allocated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        var result = order.Confirm();
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            OrderStatus.Pending,
+            order.Status);
+    }
+    [Fact]
+    public void Confirm_should_move_fully_allocated_pending_order_to_confirmed()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        var result = order.Confirm();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            OrderStatus.Confirmed,
+            order.Status);
+    }
+}

@@ -120,7 +120,22 @@ Exemples :
 - litige éventuel.
 
 ---
+## BR-303 — Une commande ne peut pas contenir plus de portions réellement disponibles
 
+La quantité demandée par le client représente la quantité souhaitée.
+
+La quantité réellement affectée à une commande dépend des portions disponibles.
+
+Si le client demande une quantité supérieure au nombre de portions disponibles, seules les portions réellement disponibles peuvent être affectées à la commande.
+
+Exemple :
+
+- le client demande 3 portions ;
+- seulement 2 portions sont disponibles ;
+- 2 portions peuvent être affectées à la commande ;
+- la commande ne doit pas être considérée comme prête à être remise tant que la quantité attendue n'est pas satisfaite.
+
+Une commande partiellement satisfaite ne doit donc pas pouvoir être considérée comme `ReadyForPickup`.
 # 6. Paiement
 
 ## BR-401 — Le paiement est effectué avant la remise

@@ -11,11 +11,13 @@ public sealed class MealOffer
     private MealOffer(
         MealId id,
         CookId cookId,
-        MealType type)
+        MealType type,
+        int availableQuantity)
     {
         Id = id;
         CookId = cookId;
         Type = type;
+        AvailableQuantity = availableQuantity;
     }
 
     public MealId Id { get; }
@@ -24,6 +26,7 @@ public sealed class MealOffer
 
     public MealType Type { get; }
 
+    public int AvailableQuantity { get; private set; }
     public IReadOnlyCollection<int> ProvidedContainers
         => _providedContainers;
 
@@ -33,7 +36,8 @@ public sealed class MealOffer
     public static MealOffer Create(
         MealId id,
         CookId cookId,
-        MealType type)
+        MealType type,
+        int availableQuantity)
     {
         if (id.IsEmpty)
         {
@@ -49,12 +53,56 @@ public sealed class MealOffer
                 nameof(cookId));
         }
 
+        if (availableQuantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(availableQuantity),
+                "Available quantity must be greater than zero.");
+        }
+
         return new MealOffer(
             id,
             cookId,
-            type);
+            type,
+            availableQuantity);
     }
 
+    public Result ReserveQuantity()
+    {
+        if (AvailableQuantity <= 0)
+        {
+            return Result.Failure(
+                new Error(
+                    "MealOffer.NoAvailableQuantity",
+                    "No meal portion is available."));
+        }
+
+        AvailableQuantity--;
+
+        return Result.Success();
+    }
+    public Result ReserveQuantity(int quantity)
+    {
+        if (quantity <= 0)
+        {
+            return Result.Failure(
+                new Error(
+                    "MealOffer.InvalidQuantity",
+                    "Quantity must be greater than zero."));
+        }
+
+        if (quantity > AvailableQuantity)
+        {
+            return Result.Failure(
+                new Error(
+                    "MealOffer.InsufficientQuantity",
+                    "Requested quantity exceeds available quantity."));
+        }
+
+        AvailableQuantity -= quantity;
+
+        return Result.Success();
+    }
     public Result AddContainer(ServingContainerType container)
     {
         _providedContainers.Add((int)container);

@@ -45,7 +45,26 @@ public sealed class MealPortion
                     "Meal portion cannot be reserved because safety requirements are missing."));
         }
 
-        return ChangeStatus(MealPortionStatus.Reserved);
+        if (!MealPortionTransition.IsAllowed(
+                Status,
+                MealPortionStatus.Reserved))
+        {
+            return Result.Failure(
+                new Error(
+                    "MealPortion.InvalidTransition",
+                    $"Transition from {Status} to {MealPortionStatus.Reserved} is not allowed."));
+        }
+
+        var quantityResult = Offer.ReserveQuantity();
+
+        if (quantityResult.IsFailure)
+        {
+            return quantityResult;
+        }
+
+        Status = MealPortionStatus.Reserved;
+
+        return Result.Success();
     }
 
     public Result MarkReadyForPickup()

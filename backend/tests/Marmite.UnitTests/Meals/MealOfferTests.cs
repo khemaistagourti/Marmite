@@ -11,7 +11,8 @@ public sealed class MealOfferTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            2);
 
         var missing = offer.MissingSafetyRequirements();
 
@@ -29,7 +30,8 @@ public sealed class MealOfferTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            2);
 
         var missing = offer.MissingSafetyRequirements();
 
@@ -46,7 +48,8 @@ public sealed class MealOfferTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            2);
 
         var missing = offer.MissingOptionalRequirements();
 
@@ -64,7 +67,8 @@ public sealed class MealOfferTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            2);
 
         offer.AddContainer(ServingContainerType.SoupContainer);
 
@@ -79,7 +83,8 @@ public sealed class MealOfferTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            2);
 
         offer.AddUtensil(UtensilType.Spoon);
 
@@ -96,7 +101,8 @@ public sealed class MealOfferTests
         var offer = MealOffer.Create(
             MealId.New(),
             cookId,
-            MealType.MainDish);
+            MealType.MainDish,
+            2);
 
         Assert.Equal(cookId, offer.CookId);
     }
@@ -108,20 +114,122 @@ public sealed class MealOfferTests
             MealOffer.Create(
                 MealId.New(),
                 CookId.Empty,
-                MealType.MainDish));
+                MealType.MainDish,
+                2));
     }
+
+    [Fact]
+    public void Create_should_assign_available_quantity()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            2);
+
+        Assert.Equal(2, offer.AvailableQuantity);
+    }
+
+    [Fact]
+    public void Create_should_reject_zero_available_quantity()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            MealOffer.Create(
+                MealId.New(),
+                CookId.New(),
+                MealType.MainDish,
+                0));
+    }
+
+    [Fact]
+    public void Create_should_reject_negative_available_quantity()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            MealOffer.Create(
+                MealId.New(),
+                CookId.New(),
+                MealType.MainDish,
+                -1));
+    }
+
     [Fact]
     public void Safety_critical_requirement_cannot_be_taken_over_by_customer()
     {
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            2);
 
         var missing = offer.MissingSafetyRequirements();
 
         var requirement = Assert.Single(missing);
 
         Assert.True(requirement.IsSafetyCritical);
+    }
+
+    [Fact]
+    public void Create_should_set_available_quantity()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            2);
+
+        Assert.Equal(2, offer.AvailableQuantity);
+    }
+
+    [Fact]
+    public void ReserveQuantity_should_reduce_available_quantity()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            5);
+
+        var result = offer.ReserveQuantity(2);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(3, offer.AvailableQuantity);
+    }
+
+    [Fact]
+    public void ReserveQuantity_should_fail_when_quantity_exceeds_available_quantity()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            2);
+
+        var result = offer.ReserveQuantity(3);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            "MealOffer.InsufficientQuantity",
+            result.Error.Code);
+
+        Assert.Equal(2, offer.AvailableQuantity);
+    }
+
+    [Fact]
+    public void ReserveQuantity_should_reject_non_positive_quantity()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            2);
+
+        var result = offer.ReserveQuantity(0);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            "MealOffer.InvalidQuantity",
+            result.Error.Code);
+
+        Assert.Equal(2, offer.AvailableQuantity);
     }
 }

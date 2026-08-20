@@ -11,7 +11,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -28,7 +29,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
         offer.AddContainer(ServingContainerType.FoodBox);
 
         var portion = MealPortion.Create(
@@ -42,14 +44,34 @@ public sealed class MealPortionTests
             MealPortionStatus.Reserved,
             portion.Status);
     }
+    [Fact]
+    public void Reserve_should_decrease_available_quantity()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            1);
 
+        offer.AddContainer(ServingContainerType.FoodBox);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        var result = portion.Reserve();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(0, offer.AvailableQuantity);
+    }
     [Fact]
     public void PickedUp_should_not_be_allowed_before_ready()
     {
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -69,7 +91,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -91,7 +114,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -113,7 +137,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -136,7 +161,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -156,7 +182,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.MainDish);
+            MealType.MainDish,
+            1);
         offer.AddContainer(ServingContainerType.FoodBox);
 
         var portion = MealPortion.Create(
@@ -179,7 +206,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            1);
 
         offer.AddContainer(ServingContainerType.SoupContainer);
 
@@ -199,7 +227,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            1);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -223,7 +252,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            1);
 
         offer.AddUtensil(UtensilType.Spoon);
 
@@ -238,7 +268,8 @@ public sealed class MealPortionTests
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
-            MealType.Soup);
+            MealType.Soup,
+            1);
 
         offer.AddContainer(ServingContainerType.SoupContainer);
         offer.AddUtensil(UtensilType.Spoon);
@@ -247,5 +278,87 @@ public sealed class MealPortionTests
 
         Assert.Empty(missing);
     }
-     
+    [Fact]
+    public void Reserve_should_fail_when_no_quantity_is_available()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            1);
+
+        offer.AddContainer(ServingContainerType.FoodBox);
+
+        var firstPortion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        var secondPortion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        var firstResult = firstPortion.Reserve();
+        var secondResult = secondPortion.Reserve();
+
+        Assert.True(firstResult.IsSuccess);
+        Assert.True(secondResult.IsFailure);
+
+        Assert.Equal(
+            "MealOffer.NoAvailableQuantity",
+            secondResult.Error.Code);
+
+        Assert.Equal(
+            MealPortionStatus.Available,
+            secondPortion.Status);
+
+        Assert.Equal(0, offer.AvailableQuantity);
+    }
+    [Fact]
+    public void Cancel_should_not_be_allowed_when_picked_up()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            1);
+
+        offer.AddContainer(ServingContainerType.FoodBox);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        portion.Reserve();
+        portion.MarkReadyForPickup();
+        portion.MarkPickedUp();
+
+        var result = portion.Cancel();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            MealPortionStatus.PickedUp,
+            portion.Status);
+    }
+    [Fact]
+    public void Reserve_should_not_be_allowed_when_cancelled()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            1);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        portion.Cancel();
+
+        var result = portion.Reserve();
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(
+            MealPortionStatus.Cancelled,
+            portion.Status);
+    }
 }
