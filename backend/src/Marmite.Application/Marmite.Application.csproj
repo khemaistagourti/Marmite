@@ -7,7 +7,6 @@
 
   <ItemGroup>
     <Folder Include="Meals\CreateMealOffer\" />
-    <Folder Include="Orders\AllocateOrderLine\" />
   </ItemGroup>
 
   <PropertyGroup>
