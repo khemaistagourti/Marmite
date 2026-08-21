@@ -1,21 +1,55 @@
+using Marmite.Application.Meals.CreateMealOffer;
 using Marmite.Application.Meals.ReserveMealQuantity;
 using Marmite.Contracts.Meals;
+using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
 using Microsoft.AspNetCore.Mvc;
-
+ 
 namespace Marmite.Api.Controllers;
 
 [ApiController]
 [Route("api/meals")]
 public sealed class MealsController : ControllerBase
 {
-    private readonly ReserveMealQuantityHandler _handler;
+    private readonly ReserveMealQuantityHandler _reserveHandler;
+    private readonly CreateMealOfferHandler _createHandler;
 
-    public MealsController(ReserveMealQuantityHandler handler)
+    public MealsController(
+        ReserveMealQuantityHandler reserveHandler,
+        CreateMealOfferHandler createHandler)
     {
-        _handler = handler;
+        _reserveHandler = reserveHandler;
+        _createHandler = createHandler;
     }
+    [HttpPost]
+    public async Task<IActionResult> CreateMealOffer(
+    CreateMealOfferRequest request,
+    CancellationToken cancellationToken)
+    {
+        var command = new CreateMealOfferCommand(
+            new MealId(Guid.NewGuid()),
+            new CookId(request.CookId),
+            (MealType)request.Type,
+            request.AvailableQuantity);
 
+        var result = await _createHandler.Handle(
+            command,
+            cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new
+            {
+                Code = result.Error.Code,
+                Message = result.Error.Description
+            });
+        }
+
+        return Ok(new
+        {
+            Success = true
+        });
+    }
     [HttpPost("{mealOfferId:guid}/reserve")]
     public async Task<IActionResult> ReserveQuantity(
         Guid mealOfferId,
@@ -26,8 +60,7 @@ public sealed class MealsController : ControllerBase
             new MealId(mealOfferId),
             request.Quantity);
 
-        var result = await _handler.Handle(
-            command,
+        var result = await _reserveHandler.Handle(command,
             cancellationToken);
         if (result.IsFailure)
         {

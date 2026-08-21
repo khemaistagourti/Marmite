@@ -10,4 +10,8 @@ public interface IMealOfferRepository
 
     Task SaveChangesAsync(
         CancellationToken cancellationToken);
+
+    Task AddAsync(
+    MealOffer mealOffer,
+    CancellationToken cancellationToken);
 }

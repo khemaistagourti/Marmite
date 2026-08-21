@@ -24,6 +24,15 @@ public sealed class MealOfferRepository : IMealOfferRepository
                 cancellationToken);
     }
 
+    public Task AddAsync(
+        MealOffer mealOffer,
+        CancellationToken cancellationToken)
+    {
+        return _dbContext.MealOffers.AddAsync(
+            mealOffer,
+            cancellationToken).AsTask();
+    }
+
     public Task SaveChangesAsync(
         CancellationToken cancellationToken)
     {
