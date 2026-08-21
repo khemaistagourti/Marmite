@@ -45,10 +45,7 @@ public sealed class MealsController : ControllerBase
             });
         }
 
-        return Ok(new
-        {
-            Success = true
-        });
+        return Ok(new { Success = true, MealOfferId = command.MealOfferId.Value });
     }
     [HttpPost("{mealOfferId:guid}/reserve")]
     public async Task<IActionResult> ReserveQuantity(
