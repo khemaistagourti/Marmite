@@ -4,6 +4,12 @@ namespace Marmite.Domain.Orders;
 
 public sealed class Order
 {
+    private Order()
+    {
+        Line = null!;
+        PickupCode = null!;
+    }
+
     private Order(OrderLine line)
     {
         Line = line;
@@ -11,7 +17,7 @@ public sealed class Order
         PickupCode = GeneratePickupCode();
     }
 
-    public OrderLine Line { get; }
+    public OrderLine Line { get; private set; }
     public string PickupCode { get; }
     public OrderStatus Status { get; private set; }
 

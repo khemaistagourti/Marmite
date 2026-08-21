@@ -40,6 +40,48 @@ namespace Marmite.Persistence.Migrations
 
                     b.ToTable("meal_offers", (string)null);
                 });
+
+            modelBuilder.Entity("Marmite.Domain.Orders.Order", b =>
+                {
+                    b.Property<string>("PickupCode")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PickupCode");
+
+                    b.ToTable("orders", (string)null);
+                });
+
+            modelBuilder.Entity("Marmite.Domain.Orders.Order", b =>
+                {
+                    b.OwnsOne("Marmite.Domain.Orders.OrderLine", "Line", b1 =>
+                        {
+                            b1.Property<string>("OrderPickupCode")
+                                .HasColumnType("character varying(6)");
+
+                            b1.Property<int>("AllocatedQuantity")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("MealId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Quantity")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("OrderPickupCode");
+
+                            b1.ToTable("orders");
+
+                            b1.WithOwner()
+                                .HasForeignKey("OrderPickupCode");
+                        });
+
+                    b.Navigation("Line")
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }
