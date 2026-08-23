@@ -17,12 +17,17 @@ public sealed class MealPortionConfiguration
                 id => id.Value,
                 value => new MealPortionId(value));
 
+        builder.Property(x => x.OfferId)
+            .HasConversion(
+                id => id.Value,
+                value => new MealId(value));
+
         builder.Property(x => x.Status)
             .HasConversion<int>();
 
         builder.HasOne(x => x.Offer)
             .WithMany()
-            .HasForeignKey(x => x.Offer.Id)
+            .HasForeignKey(x => x.OfferId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

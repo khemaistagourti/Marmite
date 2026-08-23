@@ -4,16 +4,24 @@ namespace Marmite.Domain.Meals;
 
 public sealed class MealPortion
 {
+    private MealPortion()
+    {
+        Offer = null!;
+    }
     private MealPortion(
         MealPortionId id,
         MealOffer offer)
     {
         Id = id;
+        OfferId = offer.Id;
         Offer = offer;
         Status = MealPortionStatus.Available;
     }
 
+
     public MealPortionId Id { get; }
+
+    public MealId OfferId { get; }
 
     public MealOffer Offer { get; }
 
