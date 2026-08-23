@@ -6,6 +6,7 @@ using Marmite.Application.Orders.AllocateOrderLine;
 using Marmite.Application.Orders.CompleteOrder;
 using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
+using Marmite.Application.Orders.GetOrder;
 using Marmite.Application.Orders.MarkReadyForPickup;
 using Marmite.Infrastructure.Meals;
 using Marmite.Infrastructure.Orders;
@@ -29,6 +30,7 @@ builder.Services.AddScoped<CreateOrderHandler>();
 builder.Services.AddScoped<ConfirmOrderHandler>();
 builder.Services.AddScoped<MarkReadyForPickupHandler>();
 builder.Services.AddScoped<CompleteOrderHandler>();
+builder.Services.AddScoped<GetOrderHandler>();
 // Services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

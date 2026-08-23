@@ -2,6 +2,7 @@ using Marmite.Application.Orders.AllocateOrderLine;
 using Marmite.Application.Orders.CompleteOrder;
 using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
+using Marmite.Application.Orders.GetOrder;
 using Marmite.Application.Orders.MarkReadyForPickup;
 using Marmite.Contracts.Orders;
 using Marmite.Domain.Meals;
@@ -18,18 +19,21 @@ public sealed class OrdersController : ControllerBase
     private readonly ConfirmOrderHandler _confirmHandler;
     private readonly MarkReadyForPickupHandler _markReadyHandler;
     private readonly CompleteOrderHandler _completeHandler;
+    private readonly GetOrderHandler _getHandler;
     public OrdersController(
         CreateOrderHandler createHandler,
         AllocateOrderLineHandler allocateHandler,
         ConfirmOrderHandler confirmHandler,
         MarkReadyForPickupHandler markReadyHandler,
-        CompleteOrderHandler completeHandler)
+        CompleteOrderHandler completeHandler,
+        GetOrderHandler getHandler)
     {
         _createHandler = createHandler;
         _allocateHandler = allocateHandler;
         _confirmHandler = confirmHandler;
         _markReadyHandler = markReadyHandler;
         _completeHandler = completeHandler;
+        _getHandler = getHandler;
     }
 
     [HttpPost]
@@ -234,5 +238,43 @@ public sealed class OrdersController : ControllerBase
         }
 
         return Ok(new { Success = true });
+    }
+
+    [HttpGet("{pickupCode}")]
+    public async Task<IActionResult> GetOrder(
+    string pickupCode,
+    CancellationToken cancellationToken)
+    {
+        var result = await _getHandler.Handle(
+            new GetOrderQuery(pickupCode),
+            cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.Code switch
+            {
+                "Order.NotFound" =>
+                    NotFound(new
+                    {
+                        Code = result.Error.Code,
+                        Message = result.Error.Description
+                    }),
+
+                _ =>
+                    StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new
+                        {
+                            Code = result.Error.Code,
+                            Message = result.Error.Description
+                        })
+            };
+        }
+
+        return Ok(new GetOrderResponse(
+            result.Value.PickupCode,
+            result.Value.Status,
+            result.Value.Quantity,
+            result.Value.AllocatedQuantity));
     }
 }
