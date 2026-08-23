@@ -201,4 +201,76 @@ public sealed class MealsController : ControllerBase
 
         return Ok(new MealPortionActionResponse(true));
     }
+
+    [HttpPost("portions/{mealPortionId:guid}/ready")]
+    public async Task<IActionResult> MarkMealPortionReadyForPickup(
+    Guid mealPortionId,
+    CancellationToken cancellationToken)
+    {
+        var portion = await _mealPortionRepository.GetByIdAsync(
+            new MealPortionId(mealPortionId),
+            cancellationToken);
+
+        if (portion is null)
+        {
+            return NotFound(new
+            {
+                Code = "MealPortion.NotFound",
+                Message = "Meal portion was not found."
+            });
+        }
+
+        var result = _readyPortionHandler.Handle(
+            new MarkMealPortionReadyForPickupCommand(portion));
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new
+            {
+                Code = result.Error.Code,
+                Message = result.Error.Description
+            });
+        }
+
+        await _mealPortionRepository.SaveChangesAsync(
+            cancellationToken);
+
+        return Ok(new MealPortionActionResponse(true));
+    }
+
+    [HttpPost("portions/{mealPortionId:guid}/pickup")]
+    public async Task<IActionResult> PickupMealPortion(
+    Guid mealPortionId,
+    CancellationToken cancellationToken)
+    {
+        var portion = await _mealPortionRepository.GetByIdAsync(
+            new MealPortionId(mealPortionId),
+            cancellationToken);
+
+        if (portion is null)
+        {
+            return NotFound(new
+            {
+                Code = "MealPortion.NotFound",
+                Message = "Meal portion was not found."
+            });
+        }
+
+        var result = _pickupPortionHandler.Handle(
+            new PickupMealPortionCommand(portion));
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new
+            {
+                Code = result.Error.Code,
+                Message = result.Error.Description
+            });
+        }
+
+        await _mealPortionRepository.SaveChangesAsync(
+            cancellationToken);
+
+        return Ok(new MealPortionActionResponse(true));
+    }
 }
