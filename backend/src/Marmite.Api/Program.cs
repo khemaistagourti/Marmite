@@ -1,3 +1,9 @@
+using Marmite.Application.Cooks;
+using Marmite.Application.Cooks.ActivateCook;
+using Marmite.Application.Cooks.CreateCook;
+using Marmite.Application.Cooks.DeactivateCook;
+using Marmite.Application.Cooks.RejectCook;
+using Marmite.Application.Cooks.SuspendCook;
 using Marmite.Application.Meals;
 using Marmite.Application.Meals.CreateMealOffer;
 using Marmite.Application.Meals.ReserveMealQuantity;
@@ -8,6 +14,7 @@ using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
 using Marmite.Application.Orders.GetOrder;
 using Marmite.Application.Orders.MarkReadyForPickup;
+using Marmite.Infrastructure.Cooks;
 using Marmite.Infrastructure.Meals;
 using Marmite.Infrastructure.Orders;
 using Marmite.Persistence.Database;
@@ -23,6 +30,7 @@ builder.Services.AddDbContext<MarmiteDbContext>(options =>
 
 builder.Services.AddScoped<IMealOfferRepository, MealOfferRepository>();
 builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<ICookRepository, CookRepository>();
 builder.Services.AddScoped<ReserveMealQuantityHandler>();
 builder.Services.AddScoped<CreateMealOfferHandler>();
 builder.Services.AddScoped<AllocateOrderLineHandler>();
@@ -31,6 +39,14 @@ builder.Services.AddScoped<ConfirmOrderHandler>();
 builder.Services.AddScoped<MarkReadyForPickupHandler>();
 builder.Services.AddScoped<CompleteOrderHandler>();
 builder.Services.AddScoped<GetOrderHandler>();
+
+
+
+builder.Services.AddScoped<CreateCookHandler>();
+builder.Services.AddScoped<ActivateCookHandler>();
+builder.Services.AddScoped<SuspendCookHandler>();
+builder.Services.AddScoped<RejectCookHandler>();
+builder.Services.AddScoped<DeactivateCookHandler>();
 // Services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

@@ -22,6 +22,19 @@ namespace Marmite.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Marmite.Domain.Cooks.Cook", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("cooks", (string)null);
+                });
+
             modelBuilder.Entity("Marmite.Domain.Meals.MealOffer", b =>
                 {
                     b.Property<Guid>("Id")
