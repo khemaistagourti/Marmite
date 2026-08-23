@@ -1,4 +1,5 @@
 using Marmite.Application.Orders.AllocateOrderLine;
+using Marmite.Application.Orders.CompleteOrder;
 using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
 using Marmite.Application.Orders.MarkReadyForPickup;
@@ -16,17 +17,19 @@ public sealed class OrdersController : ControllerBase
     private readonly AllocateOrderLineHandler _allocateHandler;
     private readonly ConfirmOrderHandler _confirmHandler;
     private readonly MarkReadyForPickupHandler _markReadyHandler;
+    private readonly CompleteOrderHandler _completeHandler;
     public OrdersController(
         CreateOrderHandler createHandler,
         AllocateOrderLineHandler allocateHandler,
         ConfirmOrderHandler confirmHandler,
-        MarkReadyForPickupHandler markReadyHandler)
+        MarkReadyForPickupHandler markReadyHandler,
+        CompleteOrderHandler completeHandler)
     {
         _createHandler = createHandler;
         _allocateHandler = allocateHandler;
         _confirmHandler = confirmHandler;
         _markReadyHandler = markReadyHandler;
-
+        _completeHandler = completeHandler;
     }
 
     [HttpPost]
@@ -122,6 +125,50 @@ public sealed class OrdersController : ControllerBase
                     }),
 
                 "Order.InvalidStatus" =>
+                    BadRequest(new
+                    {
+                        Code = result.Error.Code,
+                        Message = result.Error.Description
+                    }),
+
+                _ =>
+                    StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new
+                        {
+                            Code = result.Error.Code,
+                            Message = result.Error.Description
+                        })
+            };
+        }
+
+        return Ok(new { Success = true });
+    }
+
+    [HttpPost("{pickupCode}/complete")]
+    public async Task<IActionResult> CompleteOrder(
+    string pickupCode,
+    CancellationToken cancellationToken)
+    {
+        var command = new CompleteOrderCommand(pickupCode);
+
+        var result = await _completeHandler.Handle(
+            command,
+            cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.Code switch
+            {
+                "Order.NotFound" =>
+                    NotFound(new
+                    {
+                        Code = result.Error.Code,
+                        Message = result.Error.Description
+                    }),
+
+                "Order.InvalidStatus" or
+                "Order.InvalidPickupCode" =>
                     BadRequest(new
                     {
                         Code = result.Error.Code,
