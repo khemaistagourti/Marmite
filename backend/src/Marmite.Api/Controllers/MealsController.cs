@@ -1,8 +1,15 @@
+using Marmite.Application.Meals;
 using Marmite.Application.Meals.CreateMealOffer;
+using Marmite.Application.Meals.CreateMealPortion;
+using Marmite.Application.Meals.MarkMealPortionReadyForPickup;
+using Marmite.Application.Meals.PickupMealPortion;
+using Marmite.Application.Meals.ReserveMealPortion;
 using Marmite.Application.Meals.ReserveMealQuantity;
 using Marmite.Contracts.Meals;
+using Marmite.Contracts.Meals.MealPortions;
 using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
+using Marmite.Infrastructure.Meals;
 using Microsoft.AspNetCore.Mvc;
  
 namespace Marmite.Api.Controllers;
@@ -13,13 +20,30 @@ public sealed class MealsController : ControllerBase
 {
     private readonly ReserveMealQuantityHandler _reserveHandler;
     private readonly CreateMealOfferHandler _createHandler;
-
+    private readonly CreateMealPortionHandler _createPortionHandler;
+    private readonly ReserveMealPortionHandler _reservePortionHandler;
+    private readonly MarkMealPortionReadyForPickupHandler _readyPortionHandler;
+    private readonly PickupMealPortionHandler _pickupPortionHandler;
+    private readonly IMealOfferRepository _mealOfferRepository;
+    private readonly IMealPortionRepository _mealPortionRepository;
     public MealsController(
         ReserveMealQuantityHandler reserveHandler,
-        CreateMealOfferHandler createHandler)
+        CreateMealOfferHandler createHandler,
+        CreateMealPortionHandler createPortionHandler,
+        ReserveMealPortionHandler reservePortionHandler,
+        MarkMealPortionReadyForPickupHandler readyPortionHandler,
+        PickupMealPortionHandler pickupPortionHandler,
+        IMealOfferRepository mealOfferRepository,
+        IMealPortionRepository mealPortionRepository)
     {
         _reserveHandler = reserveHandler;
         _createHandler = createHandler;
+        _createPortionHandler = createPortionHandler;
+        _reservePortionHandler = reservePortionHandler;
+        _readyPortionHandler = readyPortionHandler;
+        _pickupPortionHandler = pickupPortionHandler;
+        _mealOfferRepository = mealOfferRepository;
+        _mealPortionRepository = mealPortionRepository;
     }
     [HttpPost]
     public async Task<IActionResult> CreateMealOffer(
@@ -89,5 +113,92 @@ public sealed class MealsController : ControllerBase
         }
 
         return Ok(new ReserveMealQuantityResponse(true));
+    }
+
+
+    [HttpPost("portions")]
+    public async Task<IActionResult> CreateMealPortion(
+     CreateMealPortionRequest request,
+     CancellationToken cancellationToken)
+    {
+        var mealOffer = await _mealOfferRepository.GetByIdAsync(
+            new MealId(request.MealOfferId),
+            cancellationToken);
+
+        if (mealOffer is null)
+        {
+            return NotFound(new
+            {
+                Code = "MealOffer.NotFound",
+                Message = "Meal offer was not found."
+            });
+        }
+
+        var mealPortionId = MealPortionId.New();
+
+        var result = _createPortionHandler.Handle(
+            new CreateMealPortionCommand(
+                mealPortionId,
+                mealOffer));
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new
+            {
+                Code = result.Error.Code,
+                Message = result.Error.Description
+            });
+        }
+
+        await _mealPortionRepository.AddAsync(
+            result.Value,
+            cancellationToken);
+
+        await _mealPortionRepository.SaveChangesAsync(
+            cancellationToken);
+
+        return Created(
+            $"/api/meals/portions/{mealPortionId.Value}",
+            new
+            {
+                Success = true,
+                MealPortionId = mealPortionId.Value
+            });
+    }
+
+    [HttpPost("portions/{mealPortionId:guid}/reserve")]
+    public async Task<IActionResult> ReserveMealPortion(
+    Guid mealPortionId,
+    CancellationToken cancellationToken)
+    {
+        var portion = await _mealPortionRepository.GetByIdAsync(
+            new MealPortionId(mealPortionId),
+            cancellationToken);
+
+        if (portion is null)
+        {
+            return NotFound(new
+            {
+                Code = "MealPortion.NotFound",
+                Message = "Meal portion was not found."
+            });
+        }
+
+        var result = _reservePortionHandler.Handle(
+            new ReserveMealPortionCommand(portion));
+
+        if (result.IsFailure)
+        {
+            return BadRequest(new
+            {
+                Code = result.Error.Code,
+                Message = result.Error.Description
+            });
+        }
+
+        await _mealPortionRepository.SaveChangesAsync(
+            cancellationToken);
+
+        return Ok(new MealPortionActionResponse(true));
     }
 }

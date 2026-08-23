@@ -14,6 +14,7 @@ public sealed class MarmiteDbContext : DbContext
     }
 
     public DbSet<MealOffer> MealOffers => Set<MealOffer>();
+    public DbSet<MealPortion> MealPortions => Set<MealPortion>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<Cook> Cooks => Set<Cook>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
