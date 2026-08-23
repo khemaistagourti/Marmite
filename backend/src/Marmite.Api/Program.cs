@@ -3,6 +3,7 @@ using Marmite.Application.Meals.CreateMealOffer;
 using Marmite.Application.Meals.ReserveMealQuantity;
 using Marmite.Application.Orders;
 using Marmite.Application.Orders.AllocateOrderLine;
+using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
 using Marmite.Infrastructure.Meals;
 using Marmite.Infrastructure.Orders;
@@ -23,6 +24,7 @@ builder.Services.AddScoped<ReserveMealQuantityHandler>();
 builder.Services.AddScoped<CreateMealOfferHandler>();
 builder.Services.AddScoped<AllocateOrderLineHandler>();
 builder.Services.AddScoped<CreateOrderHandler>();
+builder.Services.AddScoped<ConfirmOrderHandler>();
 // Services
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

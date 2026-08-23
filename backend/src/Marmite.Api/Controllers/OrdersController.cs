@@ -1,4 +1,5 @@
 using Marmite.Application.Orders.AllocateOrderLine;
+using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
 using Marmite.Contracts.Orders;
 using Marmite.Domain.Meals;
@@ -12,13 +13,17 @@ public sealed class OrdersController : ControllerBase
 {
     private readonly CreateOrderHandler _createHandler;
     private readonly AllocateOrderLineHandler _allocateHandler;
+    private readonly ConfirmOrderHandler _confirmHandler;
 
     public OrdersController(
         CreateOrderHandler createHandler,
-        AllocateOrderLineHandler allocateHandler)
+        AllocateOrderLineHandler allocateHandler,
+        ConfirmOrderHandler confirmHandler)
     {
         _createHandler = createHandler;
         _allocateHandler = allocateHandler;
+        _confirmHandler = confirmHandler;
+
     }
 
     [HttpPost]
@@ -46,6 +51,49 @@ public sealed class OrdersController : ControllerBase
         return StatusCode(
             StatusCodes.Status201Created,
             new CreateOrderResponse(result.Value));
+    }
+    [HttpPost("{pickupCode}/confirm")]
+    public async Task<IActionResult> ConfirmOrder(
+    string pickupCode,
+    CancellationToken cancellationToken)
+    {
+        var command = new ConfirmOrderCommand(pickupCode);
+
+        var result = await _confirmHandler.Handle(
+            command,
+            cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.Code switch
+            {
+                "Order.NotFound" =>
+                    NotFound(new
+                    {
+                        Code = result.Error.Code,
+                        Message = result.Error.Description
+                    }),
+
+                "Order.LineNotFullyAllocated" or
+                "Order.InvalidStatus" =>
+                    BadRequest(new
+                    {
+                        Code = result.Error.Code,
+                        Message = result.Error.Description
+                    }),
+
+                _ =>
+                    StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new
+                        {
+                            Code = result.Error.Code,
+                            Message = result.Error.Description
+                        })
+            };
+        }
+
+        return Ok(new { Success = true });
     }
 
     [HttpPost("{pickupCode}/allocate")]
