@@ -1,6 +1,7 @@
 using Marmite.Application.Orders.AllocateOrderLine;
 using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
+using Marmite.Application.Orders.MarkReadyForPickup;
 using Marmite.Contracts.Orders;
 using Marmite.Domain.Meals;
 using Microsoft.AspNetCore.Mvc;
@@ -14,15 +15,17 @@ public sealed class OrdersController : ControllerBase
     private readonly CreateOrderHandler _createHandler;
     private readonly AllocateOrderLineHandler _allocateHandler;
     private readonly ConfirmOrderHandler _confirmHandler;
-
+    private readonly MarkReadyForPickupHandler _markReadyHandler;
     public OrdersController(
         CreateOrderHandler createHandler,
         AllocateOrderLineHandler allocateHandler,
-        ConfirmOrderHandler confirmHandler)
+        ConfirmOrderHandler confirmHandler,
+        MarkReadyForPickupHandler markReadyHandler)
     {
         _createHandler = createHandler;
         _allocateHandler = allocateHandler;
         _confirmHandler = confirmHandler;
+        _markReadyHandler = markReadyHandler;
 
     }
 
@@ -75,6 +78,49 @@ public sealed class OrdersController : ControllerBase
                     }),
 
                 "Order.LineNotFullyAllocated" or
+                "Order.InvalidStatus" =>
+                    BadRequest(new
+                    {
+                        Code = result.Error.Code,
+                        Message = result.Error.Description
+                    }),
+
+                _ =>
+                    StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new
+                        {
+                            Code = result.Error.Code,
+                            Message = result.Error.Description
+                        })
+            };
+        }
+
+        return Ok(new { Success = true });
+    }
+
+    [HttpPost("{pickupCode}/ready")]
+    public async Task<IActionResult> MarkReadyForPickup(
+    string pickupCode,
+    CancellationToken cancellationToken)
+    {
+        var command = new MarkReadyForPickupCommand(pickupCode);
+
+        var result = await _markReadyHandler.Handle(
+            command,
+            cancellationToken);
+
+        if (result.IsFailure)
+        {
+            return result.Error.Code switch
+            {
+                "Order.NotFound" =>
+                    NotFound(new
+                    {
+                        Code = result.Error.Code,
+                        Message = result.Error.Description
+                    }),
+
                 "Order.InvalidStatus" =>
                     BadRequest(new
                     {
