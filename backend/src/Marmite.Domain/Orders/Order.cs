@@ -91,18 +91,18 @@ public sealed class Order
 
         return Result.Success();
     }
-    public Result Complete()
-    {
-        if (Status != OrderStatus.ReadyForPickup)
-        {
-            return Result.Failure(
-                new Error(
-                    "Order.InvalidStatus",
-                    "Order can only be completed when it is ready for pickup."));
-        }
+    //public Result Complete()
+    //{
+    //    if (Status != OrderStatus.ReadyForPickup)
+    //    {
+    //        return Result.Failure(
+    //            new Error(
+    //                "Order.InvalidStatus",
+    //                "Order can only be completed when it is ready for pickup."));
+    //    }
 
-        Status = OrderStatus.Completed;
+    //    Status = OrderStatus.Completed;
 
-        return Result.Success();
-    }
+    //    return Result.Success();
+    //}
 }

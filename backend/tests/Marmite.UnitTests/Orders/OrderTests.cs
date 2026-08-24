@@ -306,7 +306,7 @@ public sealed class OrderTests
         order.Confirm();
         order.MarkReadyForPickup();
 
-        var result = order.Complete();
+        var result = order.Complete(order.PickupCode);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(
