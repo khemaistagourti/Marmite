@@ -19,13 +19,14 @@ public sealed class MealReservationTests : IClassFixture<MarmiteApiFactory>
 
         var createResponse = await client.PostAsJsonAsync(
             "/api/meals",
-            new
-            {
-                CookId = Guid.Parse(
-                    "22222222-2222-2222-2222-222222222222"),
-                Type = 1,
-                AvailableQuantity = 5
-            });
+ new
+ {
+     CookId = Guid.Parse(
+        "22222222-2222-2222-2222-222222222222"),
+     Type = 1,
+     AvailableQuantity = 5,
+     Containers = new[] { 1 }
+ });
 
         Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
 
@@ -49,13 +50,14 @@ public sealed class MealReservationTests : IClassFixture<MarmiteApiFactory>
 
         var createResponse = await client.PostAsJsonAsync(
             "/api/meals",
-            new
-            {
-                CookId = Guid.Parse(
-                    "22222222-2222-2222-2222-222222222222"),
-                Type = 1,
-                AvailableQuantity = 5
-            });
+ new
+ {
+     CookId = Guid.Parse(
+        "22222222-2222-2222-2222-222222222222"),
+     Type = 1,
+     AvailableQuantity = 5,
+     Containers = new[] { 1 }
+ });
 
         Assert.Equal(HttpStatusCode.OK, createResponse.StatusCode);
 

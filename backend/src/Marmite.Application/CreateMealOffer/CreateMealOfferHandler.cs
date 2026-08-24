@@ -23,6 +23,11 @@ public sealed class CreateMealOfferHandler
             command.Type,
             command.AvailableQuantity);
 
+        foreach (var container in command.Containers ?? Array.Empty<int>())
+        {
+            mealOffer.AddContainer((ServingContainerType)container);
+        }
+
         await _mealOfferRepository.AddAsync(
             mealOffer,
             cancellationToken);

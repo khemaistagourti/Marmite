@@ -54,7 +54,8 @@ public sealed class MealsController : ControllerBase
             new MealId(Guid.NewGuid()),
             new CookId(request.CookId),
             (MealType)request.Type,
-            request.AvailableQuantity);
+            request.AvailableQuantity,
+            request.Containers);
 
         var result = await _createHandler.Handle(
             command,

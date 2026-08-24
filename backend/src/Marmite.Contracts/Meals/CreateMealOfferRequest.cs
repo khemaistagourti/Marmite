@@ -3,4 +3,5 @@ namespace Marmite.Contracts.Meals;
 public sealed record CreateMealOfferRequest(
     Guid CookId,
     int Type,
-    int AvailableQuantity);
+    int AvailableQuantity,
+    IReadOnlyCollection<int> Containers);
