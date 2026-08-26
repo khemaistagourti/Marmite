@@ -1,719 +1,827 @@
 # Marmite — Business Rules
 
-> Document vivant.
+> Version métier de référence : **1.0**
 >
-> Toute règle métier validée doit être ajoutée ici avant ou pendant son implémentation.
-> Une règle modifiée doit également entraîner la révision des tests concernés.
+> Statut : **Baseline métier**
 >
-> Les règles métier sont prioritaires sur les choix techniques.
-> Toute règle critique doit être contrôlée côté serveur.
+> Ce document constitue la référence fonctionnelle principale de Marmite.
+>
+> Toute fonctionnalité développée dans Marmite doit respecter ces règles.
+>
+> Toute nouvelle règle métier importante doit être ajoutée à ce document avant ou pendant son implémentation.
+>
+> Toute modification d'une règle existante doit être explicitement décidée et entraîner la révision du code et des tests concernés.
 
 ---
 
-# 1. Principes généraux
+# 1. Vision de Marmite
 
-## BR-001 — Le métier prime sur la technique
+## BR-001 — Marmite est une plateforme de valorisation de l'offre alimentaire locale
 
-L'architecture technique ne doit pas imposer de règles métier.
+Marmite permet à différents acteurs alimentaires de proposer des repas ou produits alimentaires à des clients situés à proximité.
 
-Les règles métier doivent rester indépendantes de PostgreSQL, Docker, HTTP,
-Stripe, ou de tout autre fournisseur technique.
+Marmite doit permettre notamment de valoriser :
 
-## BR-002 — Les règles validées doivent être testables
+- des repas préparés ;
+- des surplus ;
+- des invendus ;
+- des créneaux de production moins chargés ;
+- des repas à emporter ;
+- des offres proposées à prix réduit lorsque le vendeur le souhaite ;
+- des produits alimentaires artisanaux ou faits maison lorsque leur vente est autorisée.
+
+Marmite ne doit pas être réduite à une simple plateforme de repas à bas prix.
+
+---
+
+## BR-002 — Marmite doit créer de la valeur pour le vendeur
+
+Marmite doit être conçue comme un canal supplémentaire de vente.
+
+La plateforme ne doit pas chercher à remplacer l'activité normale du vendeur.
+
+Elle doit notamment permettre à un restaurant de :
+
+- vendre des repas à emporter ;
+- valoriser des portions supplémentaires ;
+- vendre des invendus ;
+- proposer des offres sur des périodes moins chargées ;
+- proposer volontairement un prix différent pour une offre à emporter ;
+- réduire le gaspillage ;
+- générer un chiffre d'affaires supplémentaire.
+
+---
+
+## BR-003 — Le vendeur reste maître de son offre
+
+Le vendeur détermine notamment :
+
+- ce qu'il vend ;
+- la quantité disponible ;
+- le prix ;
+- les créneaux disponibles ;
+- le mode de remise ;
+- les conditions pratiques de récupération.
+
+Marmite ne doit pas imposer artificiellement une baisse de prix au vendeur.
+
+---
+
+## BR-004 — Une réduction de prix est une décision du vendeur
+
+Un vendeur peut proposer une offre moins chère que son prix habituel.
+
+Cette réduction peut notamment être justifiée par :
+
+- la vente à emporter ;
+- l'absence de service en salle ;
+- un surplus ;
+- une fin de service ;
+- un risque d'invendu ;
+- un créneau moins demandé ;
+- une stratégie commerciale propre au vendeur.
+
+Marmite ne doit pas considérer qu'un vendeur doit obligatoirement appliquer une réduction.
+
+---
+
+## BR-005 — Marmite doit permettre plusieurs types de vendeurs
+
+Le modèle métier ne doit pas être limité aux restaurants.
+
+Un vendeur peut notamment être :
+
+- un restaurant ;
+- un traiteur ;
+- une boulangerie ou pâtisserie ;
+- un professionnel alimentaire ;
+- un artisan alimentaire ;
+- un cuisinier ;
+- un producteur ;
+- ou tout autre acteur autorisé à proposer les produits concernés.
+
+La possibilité de vendre des produits faits maison dépend du cadre applicable à l'activité et au produit concernés.
+
+---
+
+## BR-006 — Les produits faits maison peuvent faire partie de Marmite
+
+Marmite peut permettre la vente de produits tels que :
+
+- gâteaux ;
+- pâtisseries ;
+- glaces ;
+- préparations culinaires ;
+- autres produits alimentaires faits maison.
+
+Cette possibilité n'est ouverte que lorsque le vendeur et le produit satisfont les conditions nécessaires à leur commercialisation.
+
+Marmite ne doit donc pas considérer automatiquement qu'un particulier peut vendre n'importe quel aliment.
+
+---
+
+# 2. Principes généraux
+
+## BR-010 — Le métier prime sur la technique
+
+L'architecture technique ne doit pas imposer les règles métier.
+
+Les règles métier doivent rester indépendantes de :
+
+- PostgreSQL ;
+- Docker ;
+- HTTP ;
+- ASP.NET ;
+- Stripe ;
+- ou de tout autre fournisseur technique.
+
+---
+
+## BR-011 — Les règles métier doivent être testables
 
 Toute règle métier importante doit pouvoir être exprimée sous forme de test automatisé.
 
-## BR-003 — Les règles métier peuvent évoluer
-
-Une règle peut être ajoutée, modifiée ou supprimée après discussion et validation.
-
-Lorsqu'une règle évolue, le code et les tests concernés doivent être mis à jour.
-
-## BR-004 — Les règles critiques doivent être appliquées côté serveur
-
-Une règle métier critique ne doit jamais dépendre uniquement de l'application cliente.
-
-La validation côté interface ne constitue pas une validation métier.
+Une règle non testée doit être considérée comme insuffisamment sécurisée.
 
 ---
 
-# 2. Acteurs
+## BR-012 — Le serveur est la source de vérité métier
 
-Marmite distingue notamment :
+Une règle métier ne doit jamais dépendre uniquement de l'interface cliente.
 
-- le client ;
-- le cuisinier maison ;
-- le restaurant ou professionnel de restauration ;
-- la plateforme ;
-- les services de paiement ;
-- les administrateurs ou opérateurs de la plateforme.
-
-Un même utilisateur peut éventuellement avoir plusieurs capacités métier,
-mais les autorisations doivent toujours être contrôlées selon son état et son rôle.
+Toute opération critique doit être contrôlée côté serveur.
 
 ---
 
-# 3. Utilisateur et identité
+## BR-013 — Une règle métier ne doit pas être contournée pour simplifier l'UX
 
-## BR-101 — Chaque utilisateur possède une identité propre
+Une règle concernant notamment :
 
-Chaque utilisateur doit être identifié de manière unique dans le système.
+- la sécurité ;
+- l'identité ;
+- la disponibilité ;
+- le paiement ;
+- la remise ;
+- la sécurité alimentaire ;
+- ou l'intégrité financière
 
-L'identité technique ne doit pas être confondue avec :
+ne doit pas être supprimée simplement parce qu'elle complique le parcours utilisateur.
+
+---
+
+## BR-014 — Les règles peuvent évoluer
+
+Les règles métier peuvent évoluer lorsque Marmite évolue.
+
+Toute évolution doit être volontaire, documentée et accompagnée des modifications de code et de tests nécessaires.
+
+---
+
+# 3. Utilisateurs et identité
+
+## BR-020 — Chaque utilisateur possède une identité propre
+
+Chaque utilisateur possède une identité unique dans Marmite.
+
+L'identité d'un utilisateur ne doit pas être confondue avec :
 
 - une commande ;
 - un repas ;
-- une réservation ;
-- un cuisinier ;
-- un restaurant ;
-- ou un paiement.
-
-## BR-102 — Un utilisateur doit être vérifié avant l'accès aux fonctionnalités sensibles
-
-Les fonctionnalités présentant un risque financier, sanitaire ou opérationnel
-doivent être accessibles uniquement à un utilisateur satisfaisant les conditions
-de vérification requises.
-
-La vérification doit être effectuée côté serveur.
-
-## BR-103 — Une identité non vérifiée ne doit pas pouvoir contourner les contrôles
-
-La création d'un compte ne signifie pas automatiquement que toutes les fonctionnalités
-sont accessibles.
-
-Les contrôles d'identité, de rôle et d'état doivent être effectués avant toute
-opération sensible.
-
-## BR-104 — Un utilisateur peut perdre son autorisation
-
-Une autorisation accordée précédemment ne doit pas être considérée comme permanente.
-
-Si une condition métier nécessaire n'est plus satisfaite, l'accès aux opérations
-concernées doit être bloqué.
-
-## BR-105 — Les changements d'état d'un utilisateur doivent être traçables
-
-Les changements importants concernant l'autorisation d'un utilisateur doivent
-pouvoir être retracés.
+- une offre ;
+- un paiement ;
+- un vendeur.
 
 ---
 
-# 4. Cuisinier maison
+## BR-021 — Un compte ne suffit pas à obtenir tous les droits
 
-## BR-201 — Un cuisinier doit être identifié
+La création d'un compte ne signifie pas automatiquement que l'utilisateur peut exercer toutes les fonctionnalités.
 
-Chaque cuisinier possède une identité propre dans le système.
+Les droits dépendent notamment :
 
-## BR-202 — Un cuisinier doit être vérifié avant de vendre
+- du rôle ;
+- du statut ;
+- de la vérification ;
+- des règles applicables à l'activité.
 
-Un cuisinier ne doit pas pouvoir proposer ou vendre des repas avant d'avoir satisfait
-aux conditions de validation requises par Marmite.
+---
 
-## BR-203 — Un cuisinier possède un statut
+## BR-022 — Les utilisateurs doivent être vérifiables
 
-Un cuisinier ne peut pas être considéré comme disponible uniquement parce que
-son compte existe.
+Marmite doit disposer d'un mécanisme permettant de vérifier l'identité et les informations nécessaires des utilisateurs avant de leur accorder les actions sensibles.
 
-Son statut détermine notamment s'il peut exercer son activité sur la plateforme.
+Le niveau de vérification dépend du rôle et des fonctionnalités utilisées.
 
-Les statuts actuellement utilisés dans le domaine comprennent notamment :
+---
 
-- `PendingValidation` ;
-- `Active` ;
-- `Rejected` ;
-- `Suspended` ;
-- `Deactivated`.
+## BR-023 — Un utilisateur non autorisé ne doit pas pouvoir effectuer une opération protégée
 
-## BR-204 — Un cuisinier en attente de validation ne peut pas vendre
+Un utilisateur dont le compte ou le statut ne permet pas une opération ne doit pas pouvoir la réaliser.
 
-Un cuisinier dont le statut est `PendingValidation` ne doit pas pouvoir :
+Cette règle doit être contrôlée côté serveur.
 
-- publier une offre commercialisable ;
+---
+
+## BR-024 — Marmite peut suspendre un utilisateur
+
+Lorsqu'un utilisateur ne respecte plus les règles applicables à Marmite, la plateforme doit pouvoir limiter ou suspendre son accès aux fonctionnalités concernées.
+
+Une suspension doit notamment pouvoir empêcher :
+
+- la création de nouvelles offres ;
+- l'acceptation de nouvelles commandes ;
+- ou toute autre opération présentant un risque.
+
+---
+
+## BR-025 — La suspension protège les autres utilisateurs
+
+Une mesure de suspension peut être prise lorsqu'elle est nécessaire pour protéger :
+
+- les clients ;
+- les vendeurs ;
+- la sécurité alimentaire ;
+- les paiements ;
+- la plateforme ;
+- ou l'intégrité du système.
+
+---
+
+# 4. Vendeurs alimentaires
+
+## BR-100 — Un vendeur doit être identifié
+
+Chaque vendeur possède une identité propre dans le système.
+
+---
+
+## BR-101 — Un vendeur possède un statut
+
+Un vendeur possède un statut déterminant s'il peut exercer son activité sur Marmite.
+
+Le compte créé n'est pas automatiquement considéré comme autorisé à vendre.
+
+---
+
+## BR-102 — Un vendeur doit être vérifié avant de vendre
+
+Un vendeur doit satisfaire les contrôles nécessaires avant de pouvoir publier ou accepter des offres commerciales.
+
+Les contrôles peuvent dépendre :
+
+- de son type d'activité ;
+- de sa localisation ;
+- de la nature des produits ;
+- du cadre applicable à son activité.
+
+---
+
+## BR-103 — Un vendeur non autorisé ne peut pas vendre
+
+Un vendeur dont le statut ne permet pas l'activité ne doit pas pouvoir :
+
+- créer une nouvelle offre active ;
+- augmenter sa disponibilité ;
 - accepter de nouvelles commandes ;
-- remettre des repas au nom de Marmite.
-
-## BR-205 — Seul un cuisinier autorisé peut vendre
-
-Un cuisinier doit être dans un état autorisant explicitement son activité
-pour pouvoir proposer des repas ou accepter de nouvelles commandes.
-
-## BR-206 — Un cuisinier rejeté ne peut pas vendre
-
-Un cuisinier dont la validation a été rejetée ne doit pas pouvoir exercer son activité
-commerciale tant qu'une nouvelle autorisation valide n'a pas été accordée.
-
-## BR-207 — Un cuisinier suspendu ne peut pas poursuivre son activité
-
-Lorsqu'un cuisinier est suspendu, les nouvelles opérations commerciales doivent
-être bloquées.
-
-Notamment :
-
-- création de nouvelles offres ;
-- acceptation de nouvelles commandes ;
-- nouvelles remises de repas.
-
-Les opérations déjà engagées doivent être traitées selon les règles d'annulation,
-de remboursement et de continuité définies par la plateforme.
-
-## BR-208 — Un cuisinier désactivé ne peut pas exercer son activité
-
-Un cuisinier `Deactivated` ne doit pas pouvoir exercer son activité sur la plateforme.
-
-## BR-209 — La réactivation doit être explicite
-
-Un cuisinier suspendu ou désactivé ne doit pas redevenir actif simplement parce
-qu'une condition technique est redevenue vraie.
-
-La réactivation doit résulter d'une transition métier explicitement autorisée.
-
-## BR-210 — La sécurité sanitaire est une priorité
-
-Les règles permettant de protéger le client contre les risques sanitaires sont
-des règles métier essentielles.
-
-Elles ne doivent pas être contournables simplement pour faciliter le parcours utilisateur.
-
-## BR-211 — Les conditions de validation d'un cuisinier doivent être vérifiées
-
-Avant l'activation d'un cuisinier, Marmite doit pouvoir vérifier les conditions
-d'éligibilité définies par la plateforme.
-
-Les documents, justificatifs et contrôles sanitaires exacts restent à préciser
-dans les règles métier détaillées.
-
-## BR-212 — Une violation grave peut entraîner une suspension
-
-Lorsqu'un cuisinier ne respecte plus une règle métier critique, notamment une règle
-de sécurité, de conformité ou de sécurité sanitaire, la plateforme doit pouvoir
-suspendre son activité.
+- ou effectuer une opération commerciale réservée aux vendeurs autorisés.
 
 ---
 
-# 5. Restaurant et professionnel de restauration
+## BR-104 — Le statut du vendeur peut évoluer
 
-## BR-213 — Un restaurant peut proposer des repas sur Marmite
+Le statut d'un vendeur peut évoluer notamment entre :
 
-Marmite n'est pas exclusivement réservée aux cuisiniers maison.
+- validation en cours ;
+- actif ;
+- suspendu ;
+- rejeté ;
+- désactivé.
 
-Un restaurant ou professionnel de restauration peut s'inscrire sur la plateforme
-et proposer des repas aux clients.
-
-## BR-214 — Un restaurant doit être identifié par une entreprise vérifiable
-
-Un restaurant professionnel doit fournir les informations permettant d'identifier
-l'entreprise qui exploite l'activité.
-
-Le **SIREN** constitue l'identifiant de référence de l'entreprise.
-
-## BR-215 — Le SIREN doit être vérifié avant l'activation commerciale
-
-Un restaurant ne doit pas pouvoir vendre sur Marmite tant que les informations
-d'entreprise nécessaires n'ont pas été vérifiées.
-
-La simple saisie d'un SIREN ne constitue pas à elle seule une validation.
-
-La plateforme doit pouvoir vérifier que :
-
-- le SIREN existe ;
-- l'entreprise correspond aux informations déclarées ;
-- l'activité est compatible avec l'utilisation prévue de Marmite ;
-- l'entreprise n'est pas dans un état empêchant son activité.
-
-## BR-216 — Un restaurant possède un statut d'activité
-
-Un restaurant professionnel doit posséder un statut déterminant s'il peut exercer
-son activité sur Marmite.
-
-Les statuts doivent au minimum permettre de représenter :
-
-- `PendingValidation` ;
-- `Active` ;
-- `Rejected` ;
-- `Suspended` ;
-- `Deactivated`.
-
-## BR-217 — Un restaurant en attente de validation ne peut pas vendre
-
-Un restaurant dont le statut est `PendingValidation` ne doit pas pouvoir :
-
-- publier une offre commercialisable ;
-- accepter de nouvelles commandes ;
-- effectuer de nouvelles remises au nom de Marmite.
-
-## BR-218 — Un restaurant suspendu ne peut pas poursuivre son activité commerciale
-
-Lorsqu'un restaurant est suspendu, les nouvelles opérations commerciales doivent
-être bloquées.
-
-Les opérations déjà engagées doivent être traitées selon les règles d'annulation,
-de remboursement et de continuité définies par la plateforme.
-
-## BR-219 — Un restaurant désactivé ne peut pas exercer son activité
-
-Un restaurant `Deactivated` ne doit pas pouvoir proposer ou vendre de repas
-sur Marmite.
-
-## BR-220 — La réactivation d'un restaurant doit être explicite
-
-Un restaurant suspendu ou désactivé ne doit pas redevenir actif automatiquement.
-
-Une réactivation doit résulter d'une transition métier explicitement autorisée.
-
-## BR-221 — Un restaurant reste soumis aux règles critiques de Marmite
-
-Le fait d'être un restaurant professionnel ne dispense pas du respect des règles
-critiques de Marmite.
-
-Les règles concernant notamment :
-
-- sécurité alimentaire ;
-- disponibilité des repas ;
-- paiement ;
-- réservation ;
-- remise ;
-- traçabilité ;
-- conformité ;
-- sécurité
-
-restent applicables.
-
-## BR-222 — Les règles de sécurité doivent être adaptées au mode de service
-
-Les contraintes applicables à un restaurant dépendent du mode de service proposé.
-
-Marmite distingue notamment :
-
-- consommation sur place ;
-- commande à emporter ;
-- commande avec remise ou livraison.
-
-Les règles spécifiques à chaque mode doivent être contrôlées côté serveur.
-
-## BR-223 — La consommation sur place est un mode de service distinct
-
-Un restaurant peut proposer la consommation du repas sur place.
-
-Dans ce cas, le client se rend au restaurant et la règle de périmètre de 5 km
-applicable aux services géolocalisés de remise/livraison ne s'applique pas de la
-même manière.
-
-La consommation sur place doit être représentée comme un mode de service métier
-distinct et ne doit pas être implémentée comme une exception cachée.
-
-## BR-224 — Un restaurant peut proposer plusieurs modes de service
-
-Un restaurant peut, selon son éligibilité et sa configuration :
-
-- proposer uniquement la consommation sur place ;
-- proposer uniquement la vente à emporter ;
-- proposer un service géolocalisé ;
-- ou proposer plusieurs modes simultanément.
-
-Chaque mode de service doit respecter ses propres conditions métier.
-
-## BR-225 — Les règles de contenant dépendent du mode de service
-
-Pour une consommation sur place, le restaurant peut utiliser sa propre vaisselle
-et ses propres équipements.
-
-Un contenant à emporter n'est donc pas obligatoire lorsque le repas est consommé
-sur place.
-
-Pour une commande à emporter ou nécessitant une remise au client, les règles
-relatives au conditionnement et au contenant doivent être respectées.
-
-## BR-226 — Une entreprise suspendue ne peut pas contourner sa suspension
-
-Un restaurant suspendu ne doit pas pouvoir créer un nouveau compte ou utiliser
-un autre profil afin de continuer son activité sur Marmite lorsque la nouvelle
-activité correspond à la même entreprise ou à une activité interdite par la
-décision de suspension.
+Les transitions doivent être contrôlées par les règles métier.
 
 ---
 
-# 6. Localisation et périmètre de service
+## BR-105 — Une violation des règles peut entraîner une suspension
 
-## BR-301 — Un fournisseur de repas possède une localisation de service
+Lorsqu'un vendeur ne respecte pas les règles applicables, Marmite doit pouvoir :
 
-Une offre de repas doit être associée à une localisation permettant de déterminer
-où le repas peut être préparé et remis.
-
-Cette règle s'applique au cuisinier maison comme au restaurant lorsque le mode
-de service nécessite une localisation.
-
-## BR-302 — Le client possède une localisation exploitable
-
-Le système doit pouvoir déterminer la localisation pertinente du client lorsqu'une
-règle de distance doit être appliquée.
-
-## BR-303 — Une offre de repas est limitée à un périmètre géographique
-
-Une offre ne doit être proposée ou réservée que lorsqu'elle respecte le périmètre
-géographique autorisé par Marmite.
-
-## BR-304 — Le périmètre de service est de 5 km
-
-Le périmètre métier de référence pour le service est de **5 kilomètres**.
-
-La distance doit être calculée entre les positions pertinentes du service,
-notamment la localisation du fournisseur de repas et celle du client.
-
-## BR-305 — Une offre hors périmètre ne doit pas être réservée
-
-Lorsqu'une offre se trouve au-delà du périmètre autorisé, la réservation doit être
-refusée.
-
-Une validation effectuée uniquement par l'interface ne suffit pas.
-
-## BR-306 — Le contrôle de distance doit être effectué côté serveur
-
-Le client ne doit pas pouvoir modifier ou contourner le calcul de distance.
-
-Le serveur doit effectuer le contrôle avant d'autoriser une opération soumise
-à la règle de périmètre.
-
-## BR-307 — La distance doit utiliser des coordonnées fiables
-
-Le calcul du périmètre doit utiliser des coordonnées géographiques valides.
-
-Les conditions exactes concernant :
-
-- la précision ;
-- la géolocalisation manuelle ;
-- la géolocalisation automatique ;
-- les coordonnées manquantes ;
-- les changements de localisation ;
-
-restent à préciser.
-
-## BR-308 — La consommation sur place n'est pas soumise au périmètre de livraison
-
-Lorsqu'un client choisit explicitement de consommer sur place dans un restaurant,
-la distance entre le domicile du client et le restaurant ne doit pas empêcher
-la réservation.
-
-Le restaurant constitue alors le lieu de consommation.
+- suspendre temporairement son activité ;
+- désactiver certaines fonctionnalités ;
+- empêcher de nouvelles ventes ;
+- ou désactiver définitivement son activité lorsque cela est nécessaire.
 
 ---
 
-# 7. Préparation et remise du repas
+## BR-106 — Une suspension ne doit pas supprimer automatiquement l'historique
 
-## BR-401 — Un repas doit pouvoir être remis dans des conditions adaptées
+La suspension d'un vendeur ne doit pas supprimer les informations nécessaires à :
 
-Le fournisseur du repas doit disposer du matériel nécessaire à la remise du repas
-dans le mode de service choisi.
-
-## BR-402 — Contenant obligatoire lorsque le service l'exige
-
-Lorsqu'un repas nécessite un contenant ou une assiette pour être remis au client,
-le fournisseur doit disposer d'un contenant adapté.
-
-Un fournisseur ne doit pas pouvoir valider une remise s'il a préparé le repas mais
-ne dispose pas du contenant nécessaire.
-
-Le contenant peut notamment être :
-
-- une assiette ;
-- un contenant alimentaire ;
-- un contenant jetable ;
-- ou une autre solution conforme aux règles applicables.
-
-Les contraintes sanitaires et réglementaires précises restent à définir.
-
-## BR-403 — La préparation seule ne suffit pas
-
-L'état « repas préparé » ne signifie pas automatiquement que le repas peut être
-remis au client.
-
-La remise doit respecter toutes les conditions nécessaires.
-
-## BR-404 — Une offre de repas possède une quantité disponible
-
-Une offre de repas possède une quantité de portions disponibles.
-
-Cette quantité représente les portions qui peuvent encore être affectées
-à des commandes.
-
-La quantité disponible doit être strictement positive lors de la création
-d'une offre.
-
-## BR-405 — Une réservation réduit la quantité disponible
-
-Lorsqu'une ou plusieurs portions sont réservées sur une offre de repas,
-la quantité disponible est diminuée de la quantité réservée.
-
-La quantité disponible ne doit jamais devenir négative.
-
-## BR-406 — Une réservation supérieure à la disponibilité doit être refusée
-
-Une quantité supérieure à la quantité actuellement disponible ne peut pas être réservée.
-
-Une réservation refusée ne doit pas modifier la quantité disponible.
+- la traçabilité ;
+- l'historique des commandes ;
+- les paiements ;
+- les remboursements ;
+- les litiges ;
+- les contrôles de sécurité.
 
 ---
 
-# 8. Portions de repas
+# 5. Sécurité alimentaire
 
-## BR-501 — Une portion appartient à une offre de repas
+## BR-110 — La sécurité alimentaire est une priorité
 
-Chaque portion doit pouvoir être reliée à l'offre de repas dont elle provient.
-
-## BR-502 — Une portion possède un cycle de vie
-
-Une portion doit posséder un état permettant de connaître sa situation dans
-le processus de préparation, réservation et remise.
-
-Les états exacts doivent rester alignés avec le modèle métier implémenté.
-
-## BR-503 — Une portion réservée ne peut pas être réservée une seconde fois
-
-Une portion déjà affectée à une réservation ne doit pas pouvoir être attribuée
-à une autre réservation.
-
-## BR-504 — Une portion doit respecter les conditions de son offre
-
-Une portion ne doit pas pouvoir être utilisée indépendamment des règles applicables
-à l'offre de repas à laquelle elle appartient.
+Les règles permettant de protéger le client contre les risques sanitaires sont des règles métier essentielles.
 
 ---
 
-# 9. Commande
+## BR-111 — Un vendeur doit respecter les obligations applicables à son activité
 
-## BR-601 — Une commande possède un cycle de vie
+Marmite ne doit autoriser une activité alimentaire que lorsque le vendeur respecte les obligations applicables à son activité et aux produits proposés.
 
-Une commande ne doit pas être représentée uniquement par un booléen payé/non payé.
+---
 
-Elle possède différents états correspondant à son cycle de vie.
+## BR-112 — La plateforme doit pouvoir bloquer une offre présentant un risque
+
+Lorsqu'une offre présente un risque identifié pour les utilisateurs ou ne respecte pas les conditions nécessaires, Marmite doit pouvoir empêcher sa publication ou sa vente.
+
+---
+
+## BR-113 — Une règle sanitaire ne peut pas être contournée par l'utilisateur
+
+Un utilisateur ne doit pas pouvoir contourner une règle sanitaire simplement en :
+
+- modifiant une requête ;
+- appelant directement une API ;
+- utilisant une autre interface ;
+- ou répétant une opération.
+
+---
+
+# 6. Offres alimentaires
+
+## BR-200 — Une offre représente une possibilité réelle de vente
+
+Une offre Marmite doit représenter un produit ou repas réellement disponible à la vente.
+
+---
+
+## BR-201 — Une offre possède une quantité disponible
+
+Une offre possède une quantité de portions ou d'unités disponibles.
+
+Cette quantité représente les unités pouvant encore être affectées à des commandes.
+
+---
+
+## BR-202 — La quantité disponible doit être strictement positive
+
+Une offre active doit posséder une quantité disponible strictement supérieure à zéro.
+
+---
+
+## BR-203 — Une réservation réduit la disponibilité
+
+Lorsqu'une quantité est réservée, la quantité disponible est diminuée de la quantité réservée.
+
+---
+
+## BR-204 — La disponibilité ne doit jamais devenir négative
+
+Une opération de réservation ne doit jamais conduire une offre à une quantité disponible négative.
+
+---
+
+## BR-205 — Une réservation supérieure à la disponibilité doit être refusée
+
+Une quantité supérieure à la disponibilité actuelle ne peut pas être réservée.
+
+Une réservation refusée ne doit pas modifier la disponibilité.
+
+---
+
+## BR-206 — La quantité demandée doit être positive
+
+Une réservation ou allocation de quantité zéro ou négative doit être refusée.
+
+---
+
+## BR-207 — Une offre d'un vendeur suspendu ne peut plus recevoir de nouvelles commandes
+
+Lorsqu'un vendeur devient non autorisé, ses offres ne doivent plus pouvoir accepter de nouvelles ventes.
+
+Les commandes déjà engagées doivent être traitées selon leur propre état et les règles d'annulation/remboursement applicables.
+
+---
+
+# 7. Prix et modèle économique
+
+## BR-220 — Le vendeur définit le prix de son offre
+
+Le prix d'une offre est déterminé par le vendeur dans les limites des règles applicables.
+
+---
+
+## BR-221 — Marmite ne fixe pas un prix minimum artificiel
+
+Marmite ne doit pas imposer au vendeur un prix artificiellement bas uniquement pour rendre l'offre plus attractive.
+
+---
+
+## BR-222 — Une offre à emporter peut être moins chère
+
+Un vendeur peut proposer un prix inférieur pour une offre à emporter.
+
+Cette différence peut notamment correspondre à l'économie réalisée sur :
+
+- le service en salle ;
+- la place occupée ;
+- certains coûts opérationnels.
+
+---
+
+## BR-223 — Le vendeur peut utiliser Marmite pour écouler un surplus
+
+Un vendeur peut utiliser Marmite pour proposer à prix réduit des produits ou repas qu'il risque de ne pas vendre autrement.
+
+---
+
+## BR-224 — Marmite doit préserver l'intérêt économique du vendeur
+
+Le système de prix doit permettre au vendeur de décider librement si une offre Marmite est économiquement intéressante pour lui.
+
+---
+
+# 8. Géographie et proximité
+
+## BR-230 — Marmite privilégie les offres locales
+
+Marmite est conçue autour de la proximité entre le vendeur et le client.
+
+---
+
+## BR-231 — Rayon local par défaut
+
+Le rayon de référence pour proposer une offre à un client est de **5 kilomètres** autour du point de retrait de l'offre.
+
+Ce rayon constitue la règle locale par défaut de Marmite.
+
+---
+
+## BR-232 — Le rayon est calculé à partir du point de retrait
+
+La distance pertinente est calculée entre :
+
+- la localisation du client ;
+- et le point où le repas ou produit doit être récupéré.
+
+---
+
+## BR-233 — Une offre hors périmètre ne doit pas être présentée comme locale
+
+Une offre située au-delà du périmètre applicable ne doit pas être présentée au client comme une offre disponible localement.
+
+---
+
+## BR-234 — Le périmètre doit pouvoir évoluer
+
+Le rayon de 5 km constitue la règle de référence initiale.
+
+L'architecture doit permettre une évolution future du rayon sans remettre en cause le reste du domaine métier.
+
+---
+
+# 9. Préparation et conditionnement
+
+## BR-250 — Un repas doit pouvoir être remis dans des conditions adaptées
+
+Le vendeur doit disposer du matériel nécessaire à la remise du produit ou du repas.
+
+---
+
+## BR-251 — Contenant obligatoire lorsque nécessaire
+
+Lorsqu'un repas nécessite un contenant pour être remis au client, un contenant adapté doit être disponible.
+
+---
+
+## BR-252 — Ustensiles requis
+
+Lorsqu'un repas nécessite des ustensiles pour être consommé correctement, les ustensiles nécessaires peuvent faire partie des exigences de l'offre.
+
+---
+
+## BR-253 — Les exigences de remise peuvent être définies par l'offre
+
+Une offre peut indiquer les éléments nécessaires à sa remise, notamment :
+
+- contenant ;
+- assiette ;
+- couverts ;
+- autres éléments nécessaires.
+
+---
+
+## BR-254 — La préparation seule ne suffit pas
+
+Un repas considéré comme préparé n'est pas automatiquement considéré comme disponible pour remise.
+
+Toutes les conditions nécessaires doivent être satisfaites.
+
+---
+
+# 10. Commande
+
+## BR-300 — Une commande possède un cycle de vie
+
+Une commande n'est pas représentée uniquement par un état payé/non payé.
+
+Elle possède un cycle de vie métier.
 
 Les états actuellement définis sont :
 
-- `Pending` ;
-- `Confirmed` ;
-- `ReadyForPickup` ;
-- `Completed`.
+- `Pending`
+- `Confirmed`
+- `ReadyForPickup`
+- `Completed`
 
-## BR-602 — Une commande doit être traçable
+---
 
-Les événements importants d'une commande doivent pouvoir être retracés.
+## BR-301 — Une commande nouvellement créée est `Pending`
 
-Exemples :
+Lorsqu'une commande est créée, son état initial est `Pending`.
 
-- création ;
-- paiement ;
-- allocation ;
-- confirmation ;
-- préparation ;
-- disponibilité ;
-- remise ;
-- annulation ;
-- remboursement ;
-- litige éventuel.
+---
 
-## BR-603 — Une ligne de commande possède une quantité demandée
+## BR-302 — Une commande possède une quantité demandée
 
-Chaque ligne de commande possède une quantité demandée.
+Chaque ligne de commande possède une quantité demandée strictement supérieure à zéro.
 
-Cette quantité représente le nombre de portions souhaitées par le client.
+---
 
-La quantité demandée doit être strictement supérieure à zéro.
+## BR-303 — Une commande possède une quantité allouée
 
-## BR-604 — Une ligne de commande possède une quantité allouée
+La quantité allouée représente la quantité réellement affectée à la commande.
 
-Chaque ligne de commande conserve la quantité de portions qui lui ont effectivement
-été allouées.
+Lors de la création, cette quantité est égale à zéro.
 
-Lors de sa création, la quantité allouée est égale à zéro.
+---
 
-## BR-605 — Une allocation peut être partielle
+## BR-304 — Une allocation peut être partielle
 
 Une ligne de commande peut être partiellement allouée.
 
-Une allocation partielle ne rend pas automatiquement la commande prête à être remise.
-
-## BR-606 — Une allocation ne peut pas dépasser la quantité demandée
-
-La quantité totale allouée à une ligne de commande ne doit jamais dépasser
-la quantité demandée.
-
-Toute allocation qui ferait dépasser cette quantité doit être refusée.
-
-Une allocation refusée ne doit pas modifier la quantité déjà allouée.
-
-## BR-607 — Une allocation doit être strictement positive
-
-Une allocation de zéro ou une quantité négative doit être refusée.
-
-## BR-608 — Une ligne est entièrement allouée lorsque les quantités correspondent
-
-Une ligne de commande est considérée comme entièrement allouée lorsque :
-
-`AllocatedQuantity == Quantity`.
-
-## BR-609 — Une commande créée est en attente
-
-Lorsqu'une commande est créée, son statut initial est `Pending`.
-
-## BR-610 — Une commande ne peut être confirmée que si toutes ses quantités sont allouées
-
-Une commande `Pending` ne peut passer à `Confirmed` que lorsque toutes les quantités
-demandées ont été entièrement allouées.
-
-## BR-611 — Une commande déjà confirmée ne peut pas être reconfirmée
-
-Une commande ne peut être confirmée que lorsqu'elle est dans l'état `Pending`.
-
-## BR-612 — Une commande ne peut être prête à récupérer qu'après confirmation
-
-Une commande ne peut passer à `ReadyForPickup` que depuis l'état `Confirmed`.
-
-## BR-613 — Une commande partiellement allouée ne peut pas être prête à récupérer
-
-Une commande dont les quantités demandées ne sont pas entièrement allouées ne peut
-pas passer à `ReadyForPickup`.
-
-## BR-614 — Le passage à `ReadyForPickup` est explicite
-
-Le statut `ReadyForPickup` doit résulter d'une transition métier explicite.
-
-Le simple fait qu'une commande soit confirmée ne doit pas automatiquement modifier
-son statut.
-
-## BR-615 — Le cycle normal de commande est contrôlé
-
-Le parcours normal est :
-
-`Pending → Confirmed → ReadyForPickup → Completed`
-
-Les transitions directes qui contournent une étape métier obligatoire sont interdites.
+Une allocation partielle ne rend pas automatiquement la commande prête à être récupérée.
 
 ---
 
-# 10. Code de remise
+## BR-305 — Une allocation ne peut pas dépasser la quantité demandée
 
-## BR-701 — Une commande possède un code de remise
+La quantité totale allouée ne doit jamais dépasser la quantité demandée.
+
+Toute allocation qui provoquerait ce dépassement doit être refusée.
+
+---
+
+## BR-306 — Une allocation invalide ne modifie pas l'état existant
+
+Lorsqu'une allocation est refusée, la quantité déjà allouée doit rester inchangée.
+
+---
+
+## BR-307 — Une ligne est entièrement allouée lorsque les quantités correspondent
+
+Une ligne est entièrement allouée lorsque :
+
+`AllocatedQuantity == Quantity`
+
+---
+
+# 11. Confirmation de commande
+
+## BR-320 — Une commande ne peut être confirmée que si elle est entièrement allouée
+
+Une commande `Pending` ne peut passer à `Confirmed` que lorsque toutes les quantités demandées sont entièrement allouées.
+
+---
+
+## BR-321 — Une commande partiellement allouée ne peut pas être confirmée
+
+Si une quantité manque, la confirmation doit être refusée.
+
+---
+
+## BR-322 — Une confirmation réussie fait passer la commande à `Confirmed`
+
+Lorsqu'une commande `Pending` est entièrement allouée et que la confirmation réussit, son statut devient `Confirmed`.
+
+---
+
+## BR-323 — Une commande déjà confirmée ne peut pas être reconfirmée
+
+Une confirmation n'est autorisée que depuis `Pending`.
+
+---
+
+# 12. Préparation et disponibilité
+
+## BR-340 — Une commande doit être confirmée avant d'être prête
+
+La transition valide est :
+
+`Pending → Confirmed → ReadyForPickup`
+
+---
+
+## BR-341 — Une commande `Pending` ne peut pas devenir `ReadyForPickup`
+
+Une commande ne peut pas contourner la confirmation.
+
+---
+
+## BR-342 — Une commande partiellement allouée ne peut pas être prête
+
+La disponibilité physique d'une partie du repas ne suffit pas.
+
+La commande doit être entièrement satisfaite avant de devenir prête à récupérer.
+
+---
+
+## BR-343 — Le passage à `ReadyForPickup` est explicite
+
+Le statut `ReadyForPickup` résulte d'une transition métier explicite.
+
+Le simple fait d'avoir confirmé une commande ne doit pas automatiquement la rendre prête.
+
+---
+
+# 13. Code de remise
+
+## BR-400 — Une commande possède un code de remise
 
 Une commande possède un code permettant d'identifier l'autorisation de remise au client.
 
-Le code est généré lors de la création de la commande.
+---
 
-## BR-702 — Le code de remise doit être présenté lors de la récupération
+## BR-401 — Le code est généré lors de la création
 
-Le client présente un code de validation au fournisseur du repas.
-
-La validation du code permet de vérifier que la remise du repas est autorisée.
-
-## BR-703 — Le code de remise ne constitue pas à lui seul une autorisation
-
-La possession d'un code ne doit pas suffire à autoriser la remise.
-
-Le système doit également vérifier que la commande est dans un état permettant la remise.
-
-## BR-704 — Un code invalide ne doit pas permettre la remise
-
-Un code invalide, inexistant, expiré, déjà utilisé ou associé à une commande
-non éligible à la remise ne doit pas permettre la remise du repas.
-
-## BR-705 — Un code de remise est à usage contrôlé
-
-Une même autorisation de remise ne doit pas pouvoir être utilisée plusieurs fois
-pour récupérer plusieurs fois le même repas.
-
-## BR-706 — La remise complète la commande
-
-Après une remise réussie et valide, la commande passe à `Completed`.
+Le code de remise est généré lors de la création de la commande.
 
 ---
 
-# 11. Paiement
+## BR-402 — Le client présente le code lors de la récupération
 
-## BR-801 — Le paiement est effectué avant la remise
-
-Le client doit avoir effectué le paiement avant de récupérer son repas.
-
-## BR-802 — Une commande non payée ne peut pas être remise
-
-Une commande dont le paiement requis n'est pas validé ne doit pas pouvoir être
-remise au client.
-
-## BR-803 — Le paiement doit être autorisé avant la remise
-
-La plateforme doit disposer d'une confirmation exploitable indiquant que le paiement
-est autorisé ou finalisé selon le moyen de paiement utilisé.
-
-## BR-804 — Le cuisinier ne doit pas encaisser le client au moment de la remise
-
-Le parcours normal ne nécessite pas que le fournisseur encaisse directement le client
-lors de la récupération.
-
-## BR-805 — Le paiement ne contourne aucune autre règle métier
-
-Un paiement valide ne rend pas automatiquement une commande éligible à la remise.
-
-Les autres conditions doivent toujours être satisfaites :
-
-- commande éligible ;
-- état correct ;
-- code valide ;
-- repas disponible ;
-- règles de sécurité respectées.
+Le client présente le code au vendeur afin de permettre la vérification de la remise.
 
 ---
 
-# 12. Moyens de paiement
+## BR-403 — Le code seul ne suffit pas
 
-## BR-901 — Carte bancaire
+La possession du code ne constitue pas à elle seule une autorisation de remise.
+
+Le système doit également vérifier :
+
+- l'existence de la commande ;
+- son état ;
+- son paiement ;
+- son éligibilité à la remise ;
+- et toute autre condition nécessaire.
+
+---
+
+## BR-404 — Un code invalide ne permet pas la remise
+
+Un code invalide, inexistant, expiré ou déjà utilisé ne doit pas permettre la remise.
+
+---
+
+## BR-405 — Un code ne peut pas être utilisé deux fois
+
+Une même commande ne doit pas pouvoir être récupérée plusieurs fois grâce au même code.
+
+---
+
+# 14. Remise du repas
+
+## BR-420 — La remise ne peut avoir lieu que pour une commande éligible
+
+Une remise est autorisée uniquement lorsque toutes les conditions métier sont satisfaites.
+
+---
+
+## BR-421 — Une commande doit être prête avant remise
+
+Une commande dont le statut n'est pas `ReadyForPickup` ne doit pas pouvoir être remise au client.
+
+---
+
+## BR-422 — Le vendeur doit pouvoir vérifier l'autorisation
+
+Le vendeur doit disposer d'un moyen fiable de vérifier que la remise est autorisée.
+
+---
+
+## BR-423 — La remise clôt le parcours opérationnel
+
+Après une remise réussie, la commande passe à :
+
+`Completed`
+
+---
+
+# 15. Paiement
+
+## BR-500 — Le paiement est effectué avant la remise
+
+Le client doit avoir effectué le paiement avant de récupérer son repas ou produit lorsque l'offre est soumise au paiement préalable.
+
+---
+
+## BR-501 — Une commande non payée ne peut pas être remise
+
+Une commande dont le paiement n'est pas validé ne doit pas pouvoir être remise.
+
+---
+
+## BR-502 — Le paiement et l'état de commande sont deux notions différentes
+
+Le fait qu'une commande soit payée ne signifie pas automatiquement qu'elle peut être remise.
+
+La commande doit également être dans un état permettant la remise.
+
+---
+
+## BR-503 — Une commande prête mais non payée ne peut pas être remise
+
+`ReadyForPickup` ne suffit pas à autoriser la remise si le paiement requis n'est pas validé.
+
+---
+
+## BR-504 — Le vendeur ne doit normalement pas encaisser le client lors du retrait
+
+Lorsque le paiement préalable est utilisé, le vendeur ne doit pas avoir à encaisser le client au moment de la remise.
+
+---
+
+# 16. Moyens de paiement
+
+## BR-520 — Carte bancaire
 
 Marmite doit pouvoir accepter un paiement par carte bancaire.
 
-## BR-902 — Carte restaurant
+---
 
-Marmite doit prévoir la possibilité d'accepter un paiement par carte restaurant
-lorsque le moyen de paiement et le cadre réglementaire le permettent.
+## BR-521 — Carte restaurant
 
-Le paiement doit rester entièrement informatisé.
-
-## BR-903 — Le moyen de paiement ne change pas le processus de remise
-
-Quel que soit le moyen de paiement utilisé, le fournisseur du repas doit pouvoir
-vérifier l'autorisation de remise selon le même principe métier.
+Marmite doit prévoir la possibilité d'accepter les cartes ou titres restaurant lorsque le moyen de paiement et le cadre applicable le permettent.
 
 ---
 
-# 13. Réservations et concurrence
+## BR-522 — Le paiement doit être informatisé
 
-## BR-1001 — Une réservation doit être atomique
-
-Une réservation doit garantir que deux réservations concurrentes ne peuvent pas
-consommer la même quantité disponible.
-
-## BR-1002 — Une réservation refusée ne modifie pas l'état métier
-
-Lorsqu'une réservation échoue, aucune quantité ne doit être consommée.
-
-## BR-1003 — Une réservation doit respecter simultanément les règles métier
-
-Avant d'autoriser une réservation, le système doit vérifier notamment :
-
-- l'offre existe ;
-- l'offre est réservable ;
-- le fournisseur est autorisé ;
-- la quantité demandée est valide ;
-- la quantité disponible est suffisante ;
-- le client est éligible ;
-- la distance autorisée est respectée lorsque le mode de service l'exige ;
-- le mode de service choisi est disponible.
+Le parcours normal de paiement ne doit pas nécessiter de ticket papier.
 
 ---
 
-# 14. Traçabilité
+## BR-523 — Le moyen de paiement ne change pas la logique de remise
 
-## BR-1101 — Les opérations importantes doivent être traçables
+Quel que soit le moyen de paiement, le vendeur doit pouvoir vérifier l'autorisation de remise selon le même principe métier.
 
-Marmite doit conserver les informations nécessaires permettant de comprendre
-ce qui s'est passé lors d'une commande.
+---
 
-## BR-1102 — Les événements critiques ne doivent pas être silencieux
+# 17. Annulation, remboursement et incidents financiers
+
+## BR-540 — Une commande ne doit pas être considérée comme définitivement réglée uniquement par son paiement
+
+Le système doit distinguer au minimum :
+
+- paiement initié ;
+- paiement validé ;
+- paiement échoué ;
+- paiement remboursé ;
+- situation nécessitant une intervention.
+
+---
+
+## BR-541 — Un remboursement doit être traçable
+
+Toute opération de remboursement doit être enregistrée et associée à la commande concernée.
+
+---
+
+## BR-542 — Une commande annulée doit libérer les ressources lorsque cela est applicable
+
+Lorsqu'une commande est annulée avant la consommation définitive des portions, les quantités réservées doivent pouvoir être réintégrées selon les règles applicables.
+
+---
+
+# 18. Traçabilité
+
+## BR-600 — Les opérations importantes doivent être traçables
+
+Marmite doit conserver les informations nécessaires permettant de comprendre ce qui s'est passé.
+
+---
+
+## BR-601 — Les événements critiques doivent laisser une trace
 
 Les opérations ayant un impact :
 
@@ -724,379 +832,196 @@ Les opérations ayant un impact :
 
 doivent laisser une trace exploitable.
 
-## BR-1103 — Les changements de statut importants doivent être traçables
+---
 
-Les changements concernant notamment :
+## BR-602 — Les événements de commande doivent être traçables
 
-- un utilisateur ;
-- un cuisinier ;
-- un restaurant ;
-- une commande ;
-- un paiement ;
-- une réservation
+Les événements importants peuvent notamment inclure :
 
-doivent pouvoir être audités lorsque cela est nécessaire.
+- création ;
+- allocation ;
+- réservation ;
+- paiement ;
+- confirmation ;
+- préparation ;
+- disponibilité ;
+- remise ;
+- annulation ;
+- remboursement ;
+- suspension ;
+- litige.
 
 ---
 
-# 15. Sécurité
+# 19. Sécurité technique au service des règles métier
 
-## BR-1201 — La sécurité ne doit pas dépendre du client
+## BR-620 — Les contrôles critiques sont effectués côté serveur
 
-Les contrôles critiques doivent être effectués côté serveur.
+Les contrôles critiques ne doivent jamais être laissés uniquement à l'application cliente.
 
-## BR-1202 — Une validation côté interface ne constitue pas une validation métier
+---
 
-Le fait qu'une application cliente affiche une action comme autorisée ne signifie
-pas que l'opération est réellement autorisée.
+## BR-621 — Une validation côté interface n'est pas une validation métier
+
+Le fait que l'interface affiche une action comme autorisée ne signifie pas que l'opération est autorisée.
 
 Le serveur doit appliquer les règles métier.
 
-## BR-1203 — Les autorisations doivent être revérifiées au moment de l'opération
+---
 
-Une autorisation obtenue précédemment ne doit pas être considérée comme suffisante
-si l'état métier de l'utilisateur, du fournisseur, de la commande ou de l'offre
-a changé.
+## BR-622 — Une API directe ne doit pas permettre de contourner une règle
 
-## BR-1204 — Une suspension doit être immédiatement prise en compte
-
-Lorsqu'un fournisseur est suspendu, les nouvelles opérations sensibles doivent
-être refusées même si une autorisation avait été obtenue avant la suspension.
+Un utilisateur ne doit pas pouvoir contourner les règles en appelant directement les endpoints.
 
 ---
 
-# 16. Annulation, remboursement et incidents
+## BR-623 — Les transitions d'état sont contrôlées
 
-## BR-1250 — Une commande peut nécessiter une annulation
-
-Marmite doit pouvoir représenter l'annulation d'une commande lorsqu'une condition
-métier l'exige.
-
-## BR-1251 — Une annulation ne doit pas laisser une quantité consommée à tort
-
-Lorsqu'une commande annulée libère des portions encore disponibles à la vente,
-les quantités concernées doivent être restaurées selon les règles métier définies.
-
-## BR-1252 — Un remboursement doit correspondre à l'état réel de la commande
-
-Un remboursement ne doit pas être effectué uniquement sur la base d'une action
-du client.
-
-Il doit être cohérent avec l'état de la commande, du paiement et de l'annulation.
-
-## BR-1253 — Les incidents doivent être traçables
-
-Les annulations, remboursements, échecs de paiement, litiges et incidents critiques
-doivent être enregistrés afin de permettre leur analyse ultérieure.
+Chaque transition métier doit vérifier que l'état actuel permet la transition demandée.
 
 ---
 
-# 17. Réputation et conformité
+# 20. Protection du client
 
-## BR-1300 — Marmite peut évaluer la qualité du service
+## BR-650 — Le client doit recevoir une information suffisante sur l'offre
 
-La plateforme peut permettre aux clients d'évaluer les fournisseurs de repas.
-
-## BR-1301 — Les évaluations ne doivent pas être manipulables
-
-Les mécanismes de notation ne doivent pas permettre facilement :
-
-- de fausses évaluations ;
-- l'auto-évaluation ;
-- la multiplication artificielle des évaluations ;
-- ou la suppression arbitraire d'avis légitimes.
-
-## BR-1302 — Une mauvaise qualité répétée peut entraîner une action métier
-
-Une accumulation d'incidents ou de mauvaises évaluations peut déclencher
-une procédure de contrôle, de suspension ou de désactivation selon les règles
-de la plateforme.
-
-Une sanction automatique ne doit toutefois pas remplacer les règles de contrôle
-prévues par Marmite.
+Une offre doit fournir les informations nécessaires pour permettre au client de comprendre ce qu'il achète.
 
 ---
 
-# 18. Règles spécifiques aux modes de service
+## BR-651 — Les informations alimentaires importantes doivent être accessibles
 
-## BR-1350 — Une offre doit déclarer son mode de service
+Lorsque cela est nécessaire, Marmite doit permettre de présenter les informations pertinentes relatives au produit.
 
-Une offre de repas doit permettre de déterminer comment le client recevra
-ou consommera le repas.
+Cela inclut notamment, lorsque applicable :
 
-Les modes envisagés sont notamment :
-
-- `OnSite` ;
-- `TakeAway` ;
-- `Delivery` ou service géolocalisé équivalent.
-
-## BR-1351 — Les conditions de l'offre dépendent de son mode de service
-
-Les règles applicables à une offre doivent être déterminées à partir de son mode
-de service.
-
-Par exemple :
-
-- `OnSite` : le client consomme dans l'établissement ;
-- `TakeAway` : le repas doit être conditionné pour être emporté ;
-- `Delivery` : les règles de localisation et de remise doivent être respectées.
-
-## BR-1352 — Le mode de service ne permet pas de contourner les règles communes
-
-Quel que soit le mode de service, les règles communes concernant notamment :
-
-- l'autorisation du fournisseur ;
-- la sécurité ;
-- la disponibilité ;
-- le paiement ;
-- la traçabilité
-
-restent obligatoires.
+- composition ;
+- allergènes ;
+- informations particulières ;
+- conditions de conservation ;
+- informations nécessaires à la remise.
 
 ---
 
-# 19. Évolution des règles
+## BR-652 — Marmite ne doit pas masquer une information importante pour faciliter une vente
 
-## BR-1401 — Toute nouvelle règle validée doit être documentée
-
-Lorsqu'une nouvelle règle métier est validée, elle doit être ajoutée à ce document.
-
-## BR-1402 — Une modification de règle doit être explicitement décidée
-
-Une règle existante ne doit pas être modifiée uniquement pour résoudre un problème
-technique.
-
-La modification doit être discutée et validée.
-
-## BR-1403 — Les tests doivent suivre les règles
-
-Lorsqu'une règle métier change, les tests correspondants doivent être créés,
-modifiés ou supprimés.
+Une information importante pour la sécurité ou la compréhension de l'offre ne doit pas être volontairement masquée.
 
 ---
 
-# 20. Règles à préciser
+# 21. Protection des restaurateurs et vendeurs
 
-Cette section contient uniquement les sujets identifiés mais qui nécessitent
-encore une décision métier précise.
+## BR-670 — Marmite ne doit pas opposer artificiellement la plateforme au vendeur
 
-## Utilisateur / identité
+La plateforme doit rechercher un équilibre entre :
 
-- méthode exacte de vérification d'identité ;
-- documents nécessaires ;
-- âge minimum éventuel ;
-- gestion d'un compte bloqué ;
-- gestion d'une identité frauduleuse ;
-- récupération de compte ;
-- règles exactes de suppression de compte ;
-- gestion des comptes multiples ;
-- lien entre identité personnelle et activité professionnelle.
-
-## Cuisinier maison
-
-- documents obligatoires ;
-- contrôles sanitaires précis ;
-- conditions exactes de passage `PendingValidation → Active` ;
-- conditions exactes de rejet ;
-- conditions exactes de suspension ;
-- durée d'une suspension ;
-- conditions de réactivation ;
-- gestion des récidives ;
-- règles précises en cas d'incident sanitaire ;
-- règles fiscales et administratives applicables.
-
-## Restaurant / professionnel
-
-- documents complémentaires au SIREN ;
-- vérification automatique ou manuelle du SIREN ;
-- vérification de l'activité déclarée ;
-- documents sanitaires et administratifs obligatoires ;
-- conditions exactes de passage `PendingValidation → Active` ;
-- gestion des établissements multiples d'une même entreprise ;
-- gestion des changements de SIREN ;
-- gestion d'une entreprise fermée ou inactive ;
-- gestion des sanctions administratives ;
-- conditions exactes de suspension ;
-- conditions de réactivation.
-
-## Modes de service
-
-- liste définitive des modes de service ;
-- règles précises de consommation sur place ;
-- réservation d'une table éventuelle ;
-- durée d'une réservation sur place ;
-- fonctionnement du retrait à emporter ;
-- fonctionnement de la livraison ;
-- responsabilité du transport ;
-- conditions de remise pour chaque mode.
-
-## Géolocalisation
-
-- comportement lorsque la localisation du client est inconnue ;
-- comportement lorsque la localisation du fournisseur est inconnue ;
-- précision minimale des coordonnées ;
-- possibilité de définir manuellement une localisation ;
-- comportement lorsqu'un utilisateur change de localisation ;
-- règle exacte de calcul de distance ;
-- gestion des cas limites autour des 5 km ;
-- adresse de retrait versus localisation du domicile ;
-- zones urbaines où une distance à vol d'oiseau n'est pas représentative.
-
-## Repas
-
-- quantité maximale par offre ;
-- durée de disponibilité d'une offre ;
-- heure limite de réservation ;
-- règles de conservation ;
-- température et sécurité alimentaire ;
-- informations obligatoires sur les ingrédients ;
-- gestion des allergènes ;
-- règles concernant les contenants ;
-- règles concernant les ustensiles ;
-- photos et informations obligatoires ;
-- règles concernant les portions ;
-- conditions d'étiquetage.
-
-## Réservations
-
-- expiration d'une réservation ;
-- annulation par le client ;
-- annulation par le fournisseur ;
-- libération automatique des quantités ;
-- comportement après échec d'allocation ;
-- concurrence entre réservations simultanées ;
-- réservation d'une quantité partielle ;
-- délai maximal avant retrait.
-
-## Commandes
-
-- commande comportant plusieurs lignes ;
-- commande partiellement disponible ;
-- annulation ;
-- remboursement ;
-- expiration ;
-- commande non récupérée ;
-- transfert ou remplacement d'une commande ;
-- litiges ;
-- commande en retard ;
-- commande partiellement remise.
-
-## Code de remise
-
-- durée de validité ;
-- comportement après expiration ;
-- nombre maximal de tentatives ;
-- comportement en cas de code compromis ;
-- procédure de remplacement ;
-- procédure lorsque le client n'a plus accès à son code.
-
-## Paiement
-
-- autorisation vs capture ;
-- remboursement total ;
-- remboursement partiel ;
-- paiement échoué ;
-- paiement annulé ;
-- litige bancaire ;
-- commissions ;
-- frais ;
-- fiscalité ;
-- règles précises concernant la carte restaurant ;
-- comportement lorsque le paiement est autorisé mais non capturé ;
-- gestion des doubles paiements.
-
-## Réputation
-
-- notation du fournisseur ;
-- notation du client ;
-- impact des évaluations ;
-- gestion des abus ;
-- seuils pouvant entraîner une suspension ;
-- droit de réponse ;
-- traitement des signalements.
+- intérêt du client ;
+- intérêt du vendeur ;
+- viabilité économique ;
+- réduction du gaspillage ;
+- qualité du service.
 
 ---
 
-# 21. Règle de développement du projet
+## BR-671 — Le vendeur doit pouvoir choisir ses offres
 
-## BR-1501 — Une fonctionnalité métier doit être développée à partir des règles
-
-Avant d'implémenter un nouveau module :
-
-1. identifier les Business Rules concernées ;
-2. vérifier qu'elles sont suffisamment précises ;
-3. ajouter toute règle validée manquante dans ce document ;
-4. implémenter le domaine ;
-5. ajouter les tests unitaires ;
-6. ajouter les tests d'intégration ;
-7. exécuter le build ;
-8. exécuter les tests ;
-9. exécuter `git diff --check` ;
-10. vérifier le `git status` ;
-11. commit ;
-12. push.
-
-## BR-1502 — Un module n'est pas considéré terminé tant que les tests ne passent pas
-
-Le workflow de référence est :
-
-`Business Rules → Domain → Application → API/Persistence → Unit Tests → Integration Tests → Build → Commit → Push`
-
-Une fonctionnalité ne doit pas être déclarée terminée lorsqu'elle compile seulement.
-
-## BR-1503 — Un problème technique ne doit pas entraîner une modification silencieuse de la règle métier
-
-Si l'implémentation est difficile, on adapte l'implémentation.
-
-On ne modifie pas la règle métier uniquement pour faire passer un test ou simplifier
-le code.
-
-## BR-1504 — Un module doit être livré de manière atomique
-
-Pour chaque module :
-
-1. règles métier identifiées ;
-2. règles manquantes ajoutées ;
-3. implémentation terminée ;
-4. tests unitaires verts ;
-5. tests d'intégration verts ;
-6. build vert ;
-7. `git diff --check` vert ;
-8. working tree propre ;
-9. commit explicite ;
-10. push confirmé.
-
-Un module ne doit pas être considéré comme terminé si une de ces étapes critiques
-échoue.
+Un restaurant ou vendeur ne doit pas être obligé de publier toutes ses offres sur Marmite.
 
 ---
 
-# 22. Philosophie métier Marmite
+## BR-672 — Le vendeur contrôle sa disponibilité
 
-## BR-1601 — La confiance est une condition fondamentale de la plateforme
+Le vendeur peut déterminer les quantités qu'il souhaite rendre disponibles sur Marmite.
 
-Marmite doit privilégier la confiance et la sécurité plutôt que la facilité
-d'inscription ou de vente.
+---
 
-## BR-1602 — Les contrôles doivent être proportionnels au risque
+## BR-673 — Le vendeur contrôle ses créneaux
 
-Les contrôles appliqués à un utilisateur, un cuisinier ou un restaurant doivent
-être adaptés au niveau de risque de l'activité exercée.
+Le vendeur peut définir les périodes pendant lesquelles une offre peut être récupérée.
 
-## BR-1603 — Une activité professionnelle ne bénéficie pas d'un passe-droit
+---
 
-Le statut de restaurant ou d'entreprise ne dispense pas du respect des règles
-de sécurité, de paiement, de traçabilité et de conformité de Marmite.
+## BR-674 — Marmite doit favoriser les ventes supplémentaires
 
-## BR-1604 — Les règles métier critiques doivent être impossibles à contourner
+Lorsqu'un restaurant possède des capacités inutilisées, des surplus ou des invendus, Marmite doit permettre de transformer ces ressources en ventes supplémentaires lorsque le vendeur le souhaite.
 
-Une fonctionnalité ne doit pas pouvoir être utilisée par un autre endpoint,
-un autre rôle, un autre mode de service ou une modification côté client pour
-contourner une règle métier critique.
+---
 
-## BR-1605 — Les décisions métier importantes doivent rester explicites
+# 22. Proximité et retrait
 
-Lorsqu'une décision modifie le comportement de la plateforme, elle doit être
-représentée explicitement dans les règles métier et dans le modèle métier.
+## BR-690 — Le modèle de proximité est central
 
-Les exceptions cachées dans le code sont à éviter.
+Marmite privilégie les échanges alimentaires locaux et les circuits courts de récupération.
+
+---
+
+## BR-691 — Le point de retrait est déterminant
+
+Chaque offre destinée à un retrait physique doit posséder un point de retrait identifiable.
+
+---
+
+## BR-692 — Le client doit connaître le lieu de récupération
+
+Le client doit pouvoir connaître le lieu nécessaire à la récupération de son offre avant de finaliser son parcours.
+
+---
+
+## BR-693 — Le rayon de référence est de 5 km
+
+Par défaut, une offre locale est destinée aux clients situés dans un rayon de 5 km autour de son point de retrait.
+
+---
+
+# 23. Intégrité des quantités
+
+## BR-710 — Une quantité vendue doit correspondre à une disponibilité réelle
+
+Marmite ne doit pas permettre de vendre davantage de portions que la quantité réellement disponible.
+
+---
+
+## BR-711 — Deux réservations concurrentes ne doivent pas provoquer une survente
+
+Les réservations concurrentes doivent être traitées de manière à garantir que la quantité disponible ne devienne jamais négative.
+
+---
+
+## BR-712 — Une réservation refusée ne modifie pas la disponibilité
+
+Toute opération refusée doit laisser l'état métier inchangé.
+
+---
+
+## BR-713 — Une allocation refusée ne modifie pas l'allocation existante
+
+Une erreur d'allocation ne doit pas corrompre la quantité déjà allouée.
+
+---
+
+# 24. Cycle global d'une commande
+
+Le cycle métier de référence est :
+
+```text
+Création
+   ↓
+Pending
+   ↓
+Allocation
+   ↓
+Quantité entièrement allouée
+   ↓
+Confirmed
+   ↓
+Préparation
+   ↓
+ReadyForPickup
+   ↓
+Paiement validé
+   ↓
+Validation du code
+   ↓
+Remise
+   ↓
+Completed
