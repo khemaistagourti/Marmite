@@ -17,11 +17,23 @@ public sealed class CreateMealOfferHandler
         CreateMealOfferCommand command,
         CancellationToken cancellationToken)
     {
-        var mealOffer = MealOffer.Create(
-            command.MealOfferId,
-            command.CookId,
-            command.Type,
-            command.AvailableQuantity);
+        MealOffer mealOffer;
+
+        try
+        {
+            mealOffer = MealOffer.Create(
+                command.MealOfferId,
+                command.CookId,
+                command.Type,
+                command.AvailableQuantity);
+        }
+        catch (ArgumentException exception)
+        {
+            return Result.Failure(
+                new Error(
+                    "MealOffer.Invalid",
+                    exception.Message));
+        }
 
         foreach (var container in command.Containers ?? Array.Empty<int>())
         {
