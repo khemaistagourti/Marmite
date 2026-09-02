@@ -541,7 +541,10 @@ Les états actuellement définis sont :
 - `Pending`
 - `Confirmed`
 - `ReadyForPickup`
+- `Expired`
 - `Completed`
+
+`Expired` n'est pas immédiatement terminal : une récupération tardive reste possible pendant 4 heures après son déclenchement.
 
 ---
 
@@ -689,7 +692,9 @@ Le système doit également vérifier :
 
 ## BR-404 — Un code invalide ne permet pas la remise
 
-Un code invalide, inexistant, expiré ou déjà utilisé ne doit pas permettre la remise.
+Un code invalide, inexistant, définitivement expiré ou déjà utilisé ne doit pas permettre la remise.
+
+Un code associé à une commande `Expired` peut encore permettre la remise pendant la fenêtre exceptionnelle de 4 heures, si toutes les autres conditions métier sont satisfaites.
 
 ---
 
@@ -709,7 +714,13 @@ Une remise est autorisée uniquement lorsque toutes les conditions métier sont 
 
 ## BR-421 — Une commande doit être prête avant remise
 
-Une commande dont le statut n'est pas `ReadyForPickup` ne doit pas pouvoir être remise au client.
+Une commande doit être dans un état permettant la remise.
+
+Une commande `ReadyForPickup` peut être remise normalement.
+
+Une commande `Expired` peut encore être remise pendant la fenêtre exceptionnelle de 4 heures si toutes les autres conditions métier sont satisfaites.
+
+Une commande définitivement expirée ne peut plus être remise.
 
 ---
 
@@ -999,6 +1010,129 @@ Une erreur d'allocation ne doit pas corrompre la quantité déjà allouée.
 
 ---
 
+# 23 bis. Retrait tardif, absence du client et expiration
+
+## BR-430 — Fenêtre normale de retrait de 30 minutes
+
+Lorsqu'une commande atteint `ReadyForPickup`, le client dispose d'une fenêtre normale de **30 minutes** pour se présenter et récupérer son repas ou produit.
+
+---
+
+## BR-431 — Passage à `Expired` après 30 minutes
+
+Si le client ne s'est pas présenté dans les 30 minutes suivant le passage à `ReadyForPickup`, la commande passe à :
+
+`Expired`
+
+`Expired` ne signifie pas immédiatement que la récupération est définitivement impossible.
+
+---
+
+## BR-432 — Une commande `Expired` reste récupérable pendant 4 heures
+
+Après le passage à `Expired`, le client dispose d'une fenêtre exceptionnelle supplémentaire de **4 heures** pendant laquelle il peut encore se présenter.
+
+Si le client se présente pendant cette fenêtre, la récupération peut encore être autorisée si toutes les autres conditions métier sont satisfaites, notamment la validation du code de remise et du paiement.
+
+---
+
+## BR-433 — Le client est responsable de son retard
+
+Le client est responsable de son retard lorsqu'il se présente après la fenêtre normale de 30 minutes.
+
+Il accepte notamment le risque que le repas soit :
+
+- froid ;
+- de qualité diminuée ;
+- ou dans des conditions différentes de celles prévues au moment normal du retrait.
+
+Le vendeur n'est pas considéré comme responsable de cette dégradation lorsqu'elle résulte du retard du client.
+
+---
+
+## BR-434 — `Expired` ne signifie pas destruction automatique du repas
+
+Le passage à `Expired` ne constitue pas une instruction automatique de jeter le repas.
+
+Le vendeur peut conserver le repas pendant la fenêtre exceptionnelle de 4 heures, sous réserve des règles de sécurité alimentaire, de conservation et de qualité qui lui sont applicables.
+
+---
+
+## BR-435 — Récupération tardive possible pendant les 4 heures
+
+Pendant les 4 heures suivant le passage à `Expired`, un client qui se présente avec un code de remise valide peut encore récupérer sa commande lorsque les autres conditions de remise sont satisfaites.
+
+Le parcours peut alors être :
+
+```text
+ReadyForPickup
+    ↓
+30 minutes sans retrait
+    ↓
+Expired
+    ↓
+Client se présente dans les 4 heures
+    ↓
+Validation du code
+    ↓
+Remise
+    ↓
+Completed
+```
+
+---
+
+## BR-436 — Après 4 heures, la récupération devient définitivement impossible
+
+Lorsque la fenêtre exceptionnelle de 4 heures est dépassée, la commande devient définitivement non récupérable.
+
+Aucune remise ne doit alors être autorisée sur la base du seul code de remise.
+
+---
+
+## BR-437 — Le vendeur conserve son droit au paiement
+
+Le retard ou la non-présentation du client ne supprime pas automatiquement le droit du vendeur au paiement.
+
+Cette règle s'applique également lorsque la commande devient définitivement non récupérable après expiration de la fenêtre de 4 heures.
+
+Le vendeur ne doit donc pas perdre automatiquement son paiement parce que le client est en retard ou ne se présente pas.
+
+---
+
+## BR-438 — Le statut opérationnel et le paiement sont distincts
+
+Le statut opérationnel de la commande et son statut financier sont deux notions distinctes.
+
+Le passage à `Expired`, puis l'expiration définitive de la récupération, ne doivent pas être interprétés comme une annulation automatique du paiement du vendeur.
+
+Les règles précises de capture, transfert, commission et remboursement sont traitées séparément dans le modèle financier.
+
+---
+
+## BR-439 — Le serveur est l'autorité pour les délais
+
+Les délais de 30 minutes et de 4 heures doivent être calculés et contrôlés côté serveur.
+
+Le frontend peut afficher :
+
+- le temps restant ;
+- l'état `Expired` ;
+- la fenêtre exceptionnelle restante ;
+- les conséquences du retard.
+
+Mais le frontend ne peut pas décider lui-même qu'une commande est encore récupérable ou définitivement expirée.
+
+---
+
+## BR-440 — La récupération tardive ne constitue pas une nouvelle réservation
+
+Une récupération effectuée pendant la fenêtre exceptionnelle de 4 heures ne crée pas une nouvelle réservation.
+
+Il s'agit de la récupération tardive de la commande existante.
+
+---
+
 # 24. Cycle global d'une commande
 
 Le cycle métier de référence est :
@@ -1025,3 +1159,29 @@ Validation du code
 Remise
    ↓
 Completed
+```
+
+### Branche de retrait tardif
+
+```text
+ReadyForPickup
+   ↓
+30 minutes sans retrait
+   ↓
+Expired
+   ├── Client se présente dans les 4 heures
+   │      ↓
+   │   Validation du code
+   │      ↓
+   │   Remise
+   │      ↓
+   │   Completed
+   │
+   └── 4 heures dépassées
+          ↓
+       Récupération définitivement impossible
+          ↓
+       Droit au paiement du vendeur conservé
+```
+
+`Expired` décrit donc une situation opérationnelle de retard ou de non-présentation. Il ne constitue pas, à lui seul, une annulation financière de la commande.
