@@ -4,6 +4,12 @@ namespace Marmite.Domain.Orders;
 
 public sealed class Order
 {
+    private static readonly TimeSpan NormalPickupWindow =
+        TimeSpan.FromMinutes(30);
+
+    private static readonly TimeSpan LatePickupWindow =
+        TimeSpan.FromHours(4);
+
     private Order()
     {
         Line = null!;
@@ -18,8 +24,14 @@ public sealed class Order
     }
 
     public OrderLine Line { get; private set; }
+
     public string PickupCode { get; }
+
     public OrderStatus Status { get; private set; }
+
+    public DateTimeOffset? ReadyForPickupAt { get; private set; }
+
+    public DateTimeOffset? ExpiredAt { get; private set; }
 
     public static Order Create(OrderLine line)
     {
@@ -27,12 +39,14 @@ public sealed class Order
 
         return new Order(line);
     }
+
     private static string GeneratePickupCode()
     {
         return Random.Shared
             .Next(100000, 1000000)
             .ToString();
     }
+
     public Result Confirm()
     {
         if (Status != OrderStatus.Pending)
@@ -55,7 +69,8 @@ public sealed class Order
 
         return Result.Success();
     }
-    public Result MarkReadyForPickup()
+
+    public Result MarkReadyForPickup(DateTimeOffset readyAt)
     {
         if (Status != OrderStatus.Confirmed)
         {
@@ -66,17 +81,74 @@ public sealed class Order
         }
 
         Status = OrderStatus.ReadyForPickup;
+        ReadyForPickupAt = readyAt;
 
         return Result.Success();
     }
-    public Result Complete(string pickupCode)
+
+    public Result Expire(DateTimeOffset now)
     {
         if (Status != OrderStatus.ReadyForPickup)
         {
             return Result.Failure(
                 new Error(
                     "Order.InvalidStatus",
-                    "Order can only be completed when it is ready for pickup."));
+                    "Order can only expire when it is ready for pickup."));
+        }
+
+        if (ReadyForPickupAt is null)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidReadyForPickupTime",
+                    "Order cannot expire because the ready-for-pickup time is missing."));
+        }
+
+        var expirationTime =
+            ReadyForPickupAt.Value + NormalPickupWindow;
+
+        if (now < expirationTime)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.PickupWindowNotExpired",
+                    "The normal pickup window has not expired yet."));
+        }
+
+        Status = OrderStatus.Expired;
+        ExpiredAt = now;
+
+        return Result.Success();
+    }
+
+    public Result Complete(
+        string pickupCode,
+        DateTimeOffset now)
+    {
+        if (Status == OrderStatus.ReadyForPickup)
+        {
+            if (ReadyForPickupAt is null)
+            {
+                return Result.Failure(
+                    new Error(
+                        "Order.InvalidReadyForPickupTime",
+                        "Order cannot be completed because the ready-for-pickup time is missing."));
+            }
+
+            if (now >= ReadyForPickupAt.Value + NormalPickupWindow)
+            {
+                Status = OrderStatus.Expired;
+                ExpiredAt = now;
+            }
+        }
+
+        if (Status != OrderStatus.ReadyForPickup &&
+            Status != OrderStatus.Expired)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidStatus",
+                    "Order cannot be completed in its current status."));
         }
 
         if (pickupCode != PickupCode)
@@ -87,22 +159,27 @@ public sealed class Order
                     "The pickup code is invalid."));
         }
 
+        if (Status == OrderStatus.Expired)
+        {
+            if (ExpiredAt is null)
+            {
+                return Result.Failure(
+                    new Error(
+                        "Order.InvalidExpirationTime",
+                        "Expired order cannot be completed because the expiration time is missing."));
+            }
+
+            if (now > ExpiredAt.Value + LatePickupWindow)
+            {
+                return Result.Failure(
+                    new Error(
+                        "Order.PickupWindowExpired",
+                        "The late pickup window has expired."));
+            }
+        }
+
         Status = OrderStatus.Completed;
 
         return Result.Success();
     }
-    //public Result Complete()
-    //{
-    //    if (Status != OrderStatus.ReadyForPickup)
-    //    {
-    //        return Result.Failure(
-    //            new Error(
-    //                "Order.InvalidStatus",
-    //                "Order can only be completed when it is ready for pickup."));
-    //    }
-
-    //    Status = OrderStatus.Completed;
-
-    //    return Result.Success();
-    //}
 }

@@ -38,7 +38,8 @@ public sealed class CompleteOrderHandlerTests
 
         Assert.True(order.Line.Allocate(2).IsSuccess);
         Assert.True(order.Confirm().IsSuccess);
-        Assert.True(order.MarkReadyForPickup().IsSuccess);
+        Assert.True(order.MarkReadyForPickup(
+    new DateTimeOffset(2026, 9, 2, 10, 0, 0, TimeSpan.Zero)).IsSuccess);
 
         var repository = new FakeOrderRepository(order);
         var handler = new CompleteOrderHandler(repository);

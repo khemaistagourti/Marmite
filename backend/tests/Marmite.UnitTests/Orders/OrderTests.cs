@@ -5,6 +5,9 @@ namespace Marmite.UnitTests.Orders;
 
 public sealed class OrderTests
 {
+    private static readonly DateTimeOffset ReadyAt =
+        new(2026, 9, 2, 10, 0, 0, TimeSpan.Zero);
+
     [Fact]
     public void Create_should_start_as_pending()
     {
@@ -20,6 +23,7 @@ public sealed class OrderTests
             OrderStatus.Pending,
             order.Status);
     }
+
     [Fact]
     public void Order_should_not_be_ready_when_allocated_quantity_is_less_than_requested_quantity()
     {
@@ -34,6 +38,7 @@ public sealed class OrderTests
         Assert.Equal(3, order.Line.Quantity);
         Assert.Equal(0, order.Line.AllocatedQuantity);
     }
+
     [Fact]
     public void OrderLine_should_be_ready_when_allocated_quantity_reaches_requested_quantity()
     {
@@ -47,6 +52,7 @@ public sealed class OrderTests
 
         Assert.Equal(3, line.AllocatedQuantity);
     }
+
     [Fact]
     public void OrderLine_should_not_allow_allocating_more_than_requested_quantity()
     {
@@ -66,6 +72,7 @@ public sealed class OrderTests
             0,
             line.AllocatedQuantity);
     }
+
     [Fact]
     public void OrderLine_should_allow_partial_allocation()
     {
@@ -83,6 +90,7 @@ public sealed class OrderTests
             3,
             line.AllocatedQuantity);
     }
+
     [Fact]
     public void OrderLine_should_be_fully_allocated_when_allocated_quantity_reaches_requested_quantity()
     {
@@ -95,6 +103,7 @@ public sealed class OrderTests
 
         Assert.True(line.IsFullyAllocated);
     }
+
     [Fact]
     public void OrderLine_should_not_be_fully_allocated_when_allocated_quantity_is_insufficient()
     {
@@ -106,6 +115,7 @@ public sealed class OrderTests
 
         Assert.False(line.IsFullyAllocated);
     }
+
     [Fact]
     public void Order_should_not_be_confirmed_when_line_is_not_fully_allocated()
     {
@@ -123,6 +133,7 @@ public sealed class OrderTests
             OrderStatus.Pending,
             order.Status);
     }
+
     [Fact]
     public void Confirm_should_move_fully_allocated_pending_order_to_confirmed()
     {
@@ -137,10 +148,12 @@ public sealed class OrderTests
         var result = order.Confirm();
 
         Assert.True(result.IsSuccess);
+
         Assert.Equal(
             OrderStatus.Confirmed,
             order.Status);
     }
+
     [Fact]
     public void Confirm_should_fail_when_order_is_already_confirmed()
     {
@@ -166,6 +179,7 @@ public sealed class OrderTests
             OrderStatus.Confirmed,
             order.Status);
     }
+
     [Fact]
     public void MarkReadyForPickup_should_move_confirmed_order_to_ready_for_pickup()
     {
@@ -179,13 +193,19 @@ public sealed class OrderTests
 
         order.Confirm();
 
-        var result = order.MarkReadyForPickup();
+        var result = order.MarkReadyForPickup(ReadyAt);
 
         Assert.True(result.IsSuccess);
+
         Assert.Equal(
             OrderStatus.ReadyForPickup,
             order.Status);
+
+        Assert.Equal(
+            ReadyAt,
+            order.ReadyForPickupAt);
     }
+
     [Fact]
     public void MarkReadyForPickup_should_fail_when_order_is_not_confirmed()
     {
@@ -195,7 +215,7 @@ public sealed class OrderTests
 
         var order = Order.Create(line);
 
-        var result = order.MarkReadyForPickup();
+        var result = order.MarkReadyForPickup(ReadyAt);
 
         Assert.True(result.IsFailure);
 
@@ -207,6 +227,7 @@ public sealed class OrderTests
             OrderStatus.Pending,
             order.Status);
     }
+
     [Fact]
     public void Create_should_generate_a_pickup_code()
     {
@@ -219,6 +240,7 @@ public sealed class OrderTests
         Assert.False(string.IsNullOrWhiteSpace(order.PickupCode));
         Assert.Equal(6, order.PickupCode.Length);
     }
+
     [Fact]
     public void Complete_should_move_ready_order_to_completed_when_pickup_code_is_valid()
     {
@@ -231,9 +253,11 @@ public sealed class OrderTests
         var order = Order.Create(line);
 
         order.Confirm();
-        order.MarkReadyForPickup();
+        order.MarkReadyForPickup(ReadyAt);
 
-        var result = order.Complete(order.PickupCode);
+        var result = order.Complete(
+            order.PickupCode,
+            ReadyAt.AddMinutes(10));
 
         Assert.True(result.IsSuccess);
 
@@ -241,6 +265,7 @@ public sealed class OrderTests
             OrderStatus.Completed,
             order.Status);
     }
+
     [Fact]
     public void Complete_should_fail_when_pickup_code_is_invalid()
     {
@@ -253,9 +278,11 @@ public sealed class OrderTests
         var order = Order.Create(line);
 
         order.Confirm();
-        order.MarkReadyForPickup();
+        order.MarkReadyForPickup(ReadyAt);
 
-        var result = order.Complete("000000");
+        var result = order.Complete(
+            "000000",
+            ReadyAt.AddMinutes(10));
 
         Assert.True(result.IsFailure);
 
@@ -267,6 +294,7 @@ public sealed class OrderTests
             OrderStatus.ReadyForPickup,
             order.Status);
     }
+
     [Fact]
     public void Complete_should_fail_when_order_is_not_ready_for_pickup()
     {
@@ -280,7 +308,9 @@ public sealed class OrderTests
 
         order.Confirm();
 
-        var result = order.Complete(order.PickupCode);
+        var result = order.Complete(
+            order.PickupCode,
+            ReadyAt.AddMinutes(10));
 
         Assert.True(result.IsFailure);
 
@@ -292,6 +322,7 @@ public sealed class OrderTests
             OrderStatus.Confirmed,
             order.Status);
     }
+
     [Fact]
     public void Complete_should_move_ready_order_to_completed()
     {
@@ -304,11 +335,14 @@ public sealed class OrderTests
         var order = Order.Create(line);
 
         order.Confirm();
-        order.MarkReadyForPickup();
+        order.MarkReadyForPickup(ReadyAt);
 
-        var result = order.Complete(order.PickupCode);
+        var result = order.Complete(
+            order.PickupCode,
+            ReadyAt.AddMinutes(10));
 
         Assert.True(result.IsSuccess);
+
         Assert.Equal(
             OrderStatus.Completed,
             order.Status);
@@ -326,14 +360,17 @@ public sealed class OrderTests
         var order = Order.Create(line);
 
         order.Confirm();
-        order.MarkReadyForPickup();
+        order.MarkReadyForPickup(ReadyAt);
 
-        var firstResult = order.Complete(order.PickupCode);
+        var firstResult = order.Complete(
+            order.PickupCode,
+            ReadyAt.AddMinutes(10));
 
-        var secondResult = order.Complete(order.PickupCode);
+        var secondResult = order.Complete(
+            order.PickupCode,
+            ReadyAt.AddMinutes(10));
 
         Assert.True(firstResult.IsSuccess);
-
         Assert.True(secondResult.IsFailure);
 
         Assert.Equal(
@@ -345,5 +382,126 @@ public sealed class OrderTests
             order.Status);
     }
 
+    [Fact]
+    public void Expire_should_fail_before_30_minutes()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
 
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup(ReadyAt);
+
+        var result = order.Expire(
+            ReadyAt.AddMinutes(29));
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.PickupWindowNotExpired",
+            result.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.ReadyForPickup,
+            order.Status);
+    }
+
+    [Fact]
+    public void Expire_should_move_order_to_expired_after_30_minutes()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup(ReadyAt);
+
+        var expiredAt = ReadyAt.AddMinutes(30);
+
+        var result = order.Expire(expiredAt);
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            OrderStatus.Expired,
+            order.Status);
+
+        Assert.Equal(
+            expiredAt,
+            order.ExpiredAt);
+    }
+
+    [Fact]
+    public void Complete_should_allow_late_pickup_within_4_hours_after_expiration()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup(ReadyAt);
+
+        var expiredAt = ReadyAt.AddMinutes(30);
+
+        order.Expire(expiredAt);
+
+        var pickupAt = expiredAt.AddHours(4);
+
+        var result = order.Complete(
+            order.PickupCode,
+            pickupAt);
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            OrderStatus.Completed,
+            order.Status);
+    }
+
+    [Fact]
+    public void Complete_should_fail_after_late_pickup_window_expires()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup(ReadyAt);
+
+        var expiredAt = ReadyAt.AddMinutes(30);
+
+        order.Expire(expiredAt);
+
+        var pickupAt = expiredAt.AddHours(4).AddSeconds(1);
+
+        var result = order.Complete(
+            order.PickupCode,
+            pickupAt);
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.PickupWindowExpired",
+            result.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.Expired,
+            order.Status);
+    }
 }
