@@ -254,6 +254,7 @@ public sealed class OrderTests
 
         order.Confirm();
         order.MarkReadyForPickup(ReadyAt);
+        order.ValidatePayment();
 
         var result = order.Complete(
             order.PickupCode,
@@ -279,6 +280,7 @@ public sealed class OrderTests
 
         order.Confirm();
         order.MarkReadyForPickup(ReadyAt);
+        order.ValidatePayment();
 
         var result = order.Complete(
             "000000",
@@ -307,7 +309,7 @@ public sealed class OrderTests
         var order = Order.Create(line);
 
         order.Confirm();
-
+        order.ValidatePayment();
         var result = order.Complete(
             order.PickupCode,
             ReadyAt.AddMinutes(10));
@@ -336,7 +338,7 @@ public sealed class OrderTests
 
         order.Confirm();
         order.MarkReadyForPickup(ReadyAt);
-
+        order.ValidatePayment();
         var result = order.Complete(
             order.PickupCode,
             ReadyAt.AddMinutes(10));
@@ -361,10 +363,13 @@ public sealed class OrderTests
 
         order.Confirm();
         order.MarkReadyForPickup(ReadyAt);
+        order.ValidatePayment();
 
         var firstResult = order.Complete(
             order.PickupCode,
             ReadyAt.AddMinutes(10));
+
+        order.ValidatePayment();
 
         var secondResult = order.Complete(
             order.PickupCode,
@@ -458,7 +463,7 @@ public sealed class OrderTests
         order.Expire(expiredAt);
 
         var pickupAt = expiredAt.AddHours(4);
-
+        order.ValidatePayment();
         var result = order.Complete(
             order.PickupCode,
             pickupAt);
@@ -489,7 +494,7 @@ public sealed class OrderTests
         order.Expire(expiredAt);
 
         var pickupAt = expiredAt.AddHours(4).AddSeconds(1);
-
+        order.ValidatePayment();
         var result = order.Complete(
             order.PickupCode,
             pickupAt);
@@ -502,6 +507,174 @@ public sealed class OrderTests
 
         Assert.Equal(
             OrderStatus.Expired,
+            order.Status);
+    }
+    [Fact]
+    public void Create_should_start_payment_as_initiated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        Assert.Equal(
+            PaymentStatus.Initiated,
+            order.PaymentStatus);
+    }
+
+    [Fact]
+    public void ValidatePayment_should_move_initiated_payment_to_validated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        var result = order.ValidatePayment();
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            PaymentStatus.Validated,
+            order.PaymentStatus);
+    }
+
+    [Fact]
+    public void FailPayment_should_move_initiated_payment_to_failed()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        var result = order.FailPayment();
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            PaymentStatus.Failed,
+            order.PaymentStatus);
+    }
+
+    [Fact]
+    public void RefundPayment_should_move_validated_payment_to_refunded()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        order.ValidatePayment();
+
+        var result = order.RefundPayment();
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            PaymentStatus.Refunded,
+            order.PaymentStatus);
+    }
+
+    [Fact]
+    public void ValidatePayment_should_fail_when_payment_is_not_initiated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        order.ValidatePayment();
+
+        var result = order.ValidatePayment();
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidPaymentStatus",
+            result.Error.Code);
+
+        Assert.Equal(
+            PaymentStatus.Validated,
+            order.PaymentStatus);
+    }
+
+    [Fact]
+    public void FailPayment_should_fail_when_payment_is_not_initiated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        order.ValidatePayment();
+
+        var result = order.FailPayment();
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidPaymentStatus",
+            result.Error.Code);
+
+        Assert.Equal(
+            PaymentStatus.Validated,
+            order.PaymentStatus);
+    }
+
+    [Fact]
+    public void RefundPayment_should_fail_when_payment_is_not_validated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        var result = order.RefundPayment();
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidPaymentStatus",
+            result.Error.Code);
+
+        Assert.Equal(
+            PaymentStatus.Initiated,
+            order.PaymentStatus);
+    }
+
+
+    [Fact]
+    public void Complete_should_fail_when_payment_is_not_validated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup(ReadyAt);
+        var result = order.Complete(
+            order.PickupCode,
+            ReadyAt.AddMinutes(10));
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.PaymentNotValidated",
+            result.Error.Code);
+
+        Assert.Equal(
+            OrderStatus.ReadyForPickup,
             order.Status);
     }
 }

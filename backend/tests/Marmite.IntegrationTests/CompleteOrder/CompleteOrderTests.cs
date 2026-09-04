@@ -1,6 +1,8 @@
+using Marmite.Persistence.Database;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
-
+using Microsoft.EntityFrameworkCore;
 namespace Marmite.IntegrationTests.CompleteOrder;
 
 public sealed class CompleteOrderTests : IClassFixture<MarmiteApiFactory>
@@ -59,7 +61,18 @@ public sealed class CompleteOrderTests : IClassFixture<MarmiteApiFactory>
         Assert.Equal(
             HttpStatusCode.OK,
             readyResponse.StatusCode);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider
+                .GetRequiredService<MarmiteDbContext>();
 
+            var order = await dbContext.Orders
+                .SingleAsync(x => x.PickupCode == created.PickupCode);
+
+            Assert.True(order.ValidatePayment().IsSuccess);
+
+            await dbContext.SaveChangesAsync();
+        }
         var completeResponse = await client.PostAsync(
             $"/api/orders/{created.PickupCode}/complete",
             null);

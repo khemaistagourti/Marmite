@@ -18,7 +18,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.Property(x => x.Status)
             .IsRequired();
-
+        builder.Property(x => x.PaymentStatus)
+    .IsRequired();
         builder.OwnsOne(
             x => x.Line,
             line =>

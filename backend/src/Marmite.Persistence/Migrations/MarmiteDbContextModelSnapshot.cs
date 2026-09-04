@@ -91,6 +91,9 @@ namespace Marmite.Persistence.Migrations
                     b.Property<DateTimeOffset?>("ExpiredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("PaymentStatus")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("ReadyForPickupAt")
                         .HasColumnType("timestamp with time zone");
 

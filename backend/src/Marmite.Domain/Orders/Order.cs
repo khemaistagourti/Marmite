@@ -21,6 +21,7 @@ public sealed class Order
         Line = line;
         Status = OrderStatus.Pending;
         PickupCode = GeneratePickupCode();
+        PaymentStatus = PaymentStatus.Initiated;
     }
 
     public OrderLine Line { get; private set; }
@@ -28,6 +29,8 @@ public sealed class Order
     public string PickupCode { get; }
 
     public OrderStatus Status { get; private set; }
+    public PaymentStatus PaymentStatus { get; private set; }
+
 
     public DateTimeOffset? ReadyForPickupAt { get; private set; }
 
@@ -121,6 +124,49 @@ public sealed class Order
         return Result.Success();
     }
 
+    public Result RefundPayment()
+    {
+        if (PaymentStatus != PaymentStatus.Validated)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidPaymentStatus",
+                    "Only a validated payment can be refunded."));
+        }
+
+        PaymentStatus = PaymentStatus.Refunded;
+
+        return Result.Success();
+    }
+    public Result FailPayment()
+    {
+        if (PaymentStatus != PaymentStatus.Initiated)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidPaymentStatus",
+                    "Payment cannot be marked as failed in its current status."));
+        }
+
+        PaymentStatus = PaymentStatus.Failed;
+
+        return Result.Success();
+    }
+    public Result ValidatePayment()
+    {
+        if (PaymentStatus != PaymentStatus.Initiated)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidPaymentStatus",
+                    "Payment cannot be validated in its current status."));
+        }
+
+        PaymentStatus = PaymentStatus.Validated;
+
+        return Result.Success();
+    }
+
     public Result Complete(
         string pickupCode,
         DateTimeOffset now)
@@ -149,6 +195,14 @@ public sealed class Order
                 new Error(
                     "Order.InvalidStatus",
                     "Order cannot be completed in its current status."));
+        }
+
+        if (PaymentStatus != PaymentStatus.Validated)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.PaymentNotValidated",
+                    "Order cannot be completed because the payment has not been validated."));
         }
 
         if (pickupCode != PickupCode)
