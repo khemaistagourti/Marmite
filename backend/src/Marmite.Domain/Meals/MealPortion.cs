@@ -85,7 +85,31 @@ public sealed class MealPortion
         => ChangeStatus(MealPortionStatus.Expired);
 
     public Result Cancel()
-        => ChangeStatus(MealPortionStatus.Cancelled);
+    {
+        if (!MealPortionTransition.IsAllowed(
+                Status,
+                MealPortionStatus.Cancelled))
+        {
+            return Result.Failure(
+                new Error(
+                    "MealPortion.InvalidTransition",
+                    $"Transition from {Status} to {MealPortionStatus.Cancelled} is not allowed."));
+        }
+
+        if (Status == MealPortionStatus.Reserved)
+        {
+            var result = Offer.ReleaseQuantity(1);
+
+            if (result.IsFailure)
+            {
+                return result;
+            }
+        }
+
+        Status = MealPortionStatus.Cancelled;
+
+        return Result.Success();
+    }
     private Result ChangeStatus(MealPortionStatus nextStatus)
     {
         if (!MealPortionTransition.IsAllowed(Status, nextStatus))

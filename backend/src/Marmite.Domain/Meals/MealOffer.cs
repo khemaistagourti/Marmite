@@ -103,6 +103,21 @@ public sealed class MealOffer
 
         return Result.Success();
     }
+
+    public Result ReleaseQuantity(int quantity)
+    {
+        if (quantity <= 0)
+        {
+            return Result.Failure(
+                new Error(
+                    "MealOffer.InvalidQuantity",
+                    "Released quantity must be greater than zero."));
+        }
+
+        AvailableQuantity += quantity;
+
+        return Result.Success();
+    }
     public Result AddContainer(ServingContainerType container)
     {
         _providedContainers.Add((int)container);

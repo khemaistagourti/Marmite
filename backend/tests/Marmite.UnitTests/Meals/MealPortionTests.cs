@@ -361,4 +361,53 @@ public sealed class MealPortionTests
             MealPortionStatus.Cancelled,
             portion.Status);
     }
+
+    [Fact]
+     public void Cancel_should_release_reserved_quantity()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            3);
+
+        offer.AddContainer(ServingContainerType.FoodBox);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        Assert.True(portion.Reserve().IsSuccess);
+        Assert.Equal(2, offer.AvailableQuantity);
+
+        var result = portion.Cancel();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            MealPortionStatus.Cancelled,
+            portion.Status);
+        Assert.Equal(3, offer.AvailableQuantity);
+    }
+
+    [Fact]
+    public void Cancel_should_not_release_quantity_when_portion_was_available()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            3);
+
+        var portion = MealPortion.Create(
+            MealPortionId.New(),
+            offer);
+
+        var result = portion.Cancel();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(
+            MealPortionStatus.Cancelled,
+            portion.Status);
+        Assert.Equal(3, offer.AvailableQuantity);
+    }
 }
