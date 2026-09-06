@@ -677,4 +677,45 @@ public sealed class OrderTests
             OrderStatus.ReadyForPickup,
             order.Status);
     }
+    [Fact]
+    public void RequirePaymentIntervention_should_move_initiated_payment_to_requires_intervention()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        var result = order.RequirePaymentIntervention();
+
+        Assert.True(result.IsSuccess);
+
+        Assert.Equal(
+            PaymentStatus.RequiresIntervention,
+            order.PaymentStatus);
+    }
+
+    [Fact]
+    public void RequirePaymentIntervention_should_fail_when_payment_is_not_initiated()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        var order = Order.Create(line);
+
+        order.ValidatePayment();
+
+        var result = order.RequirePaymentIntervention();
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            "Order.InvalidPaymentStatus",
+            result.Error.Code);
+
+        Assert.Equal(
+            PaymentStatus.Validated,
+            order.PaymentStatus);
+    }
 }

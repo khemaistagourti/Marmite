@@ -167,6 +167,20 @@ public sealed class Order
         return Result.Success();
     }
 
+    public Result RequirePaymentIntervention()
+    {
+        if (PaymentStatus != PaymentStatus.Initiated)
+        {
+            return Result.Failure(
+                new Error(
+                    "Order.InvalidPaymentStatus",
+                    "Payment cannot require intervention in its current status."));
+        }
+
+        PaymentStatus = PaymentStatus.RequiresIntervention;
+
+        return Result.Success();
+    }
     public Result Complete(
         string pickupCode,
         DateTimeOffset now)
