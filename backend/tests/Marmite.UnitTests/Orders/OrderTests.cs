@@ -578,7 +578,27 @@ public sealed class OrderTests
             PaymentStatus.Refunded,
             order.PaymentStatus);
     }
+    [Fact]
+    public void RefundPayment_should_record_refund_timestamp()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
 
+        var order = Order.Create(line);
+
+        order.ValidatePayment();
+
+        var before = DateTimeOffset.UtcNow;
+
+        var result = order.RefundPayment();
+
+        var after = DateTimeOffset.UtcNow;
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(order.RefundedAt);
+        Assert.InRange(order.RefundedAt!.Value, before, after);
+    }
     [Fact]
     public void ValidatePayment_should_fail_when_payment_is_not_initiated()
     {

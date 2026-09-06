@@ -36,5 +36,6 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
                 line.Property(x => x.AllocatedQuantity)
                     .IsRequired();
             });
+        builder.Property(x => x.RefundedAt);
     }
 }

@@ -35,7 +35,7 @@ public sealed class Order
     public DateTimeOffset? ReadyForPickupAt { get; private set; }
 
     public DateTimeOffset? ExpiredAt { get; private set; }
-
+    public DateTimeOffset? RefundedAt { get; private set; }
     public static Order Create(OrderLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -135,7 +135,7 @@ public sealed class Order
         }
 
         PaymentStatus = PaymentStatus.Refunded;
-
+        RefundedAt = DateTimeOffset.UtcNow;
         return Result.Success();
     }
     public Result FailPayment()
