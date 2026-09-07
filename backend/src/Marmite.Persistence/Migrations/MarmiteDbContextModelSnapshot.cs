@@ -59,6 +59,12 @@ namespace Marmite.Persistence.Migrations
                         .HasColumnType("integer[]")
                         .HasColumnName("ProvidedUtensils");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.ToTable("meal_offers", (string)null);

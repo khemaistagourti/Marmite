@@ -29,6 +29,9 @@ public sealed class MealOfferConfiguration
 
         builder.Property(x => x.AvailableQuantity)
             .IsRequired();
+        builder.Property<uint>("xmin")
+    .IsRowVersion()
+    .ValueGeneratedOnAddOrUpdate();
 
         builder.Ignore(x => x.ProvidedContainers);
         builder.Ignore(x => x.ProvidedUtensils);
