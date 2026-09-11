@@ -509,6 +509,42 @@ public sealed class OrderTests
             OrderStatus.Expired,
             order.Status);
     }
+
+    [Fact]
+    public void Expired_order_should_keep_validated_payment_status()
+    {
+        var line = OrderLine.Create(
+            MealId.New(),
+            3);
+
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+
+        order.Confirm();
+        order.MarkReadyForPickup(ReadyAt);
+
+        var expiredAt = ReadyAt.AddMinutes(30);
+
+        order.Expire(expiredAt);
+        order.ValidatePayment();
+
+        var pickupAt = expiredAt.AddHours(4).AddSeconds(1);
+
+        var result = order.Complete(
+            order.PickupCode,
+            pickupAt);
+
+        Assert.True(result.IsFailure);
+
+        Assert.Equal(
+            OrderStatus.Expired,
+            order.Status);
+
+        Assert.Equal(
+            PaymentStatus.Validated,
+            order.PaymentStatus);
+    }
     [Fact]
     public void Create_should_start_payment_as_initiated()
     {
