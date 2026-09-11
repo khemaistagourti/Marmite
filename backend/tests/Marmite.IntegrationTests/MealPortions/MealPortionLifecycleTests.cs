@@ -17,7 +17,11 @@ public sealed class MealPortionLifecycleTests : IClassFixture<MarmiteApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var mealOfferId = await CreateMealOffer(client);
+        var cook = await CreateCook(client);
+
+        await ActivateCook(client, cook.CookId);
+
+        var mealOfferId = await CreateMealOffer(client, cook.CookId);
 
         var response = await client.PostAsJsonAsync(
             "/api/meals/portions",
@@ -41,7 +45,11 @@ public sealed class MealPortionLifecycleTests : IClassFixture<MarmiteApiFactory>
     {
         var client = _factory.CreateClient();
 
-        var mealOfferId = await CreateMealOffer(client);
+        var cook = await CreateCook(client);
+
+        await ActivateCook(client, cook.CookId);
+
+        var mealOfferId = await CreateMealOffer(client, cook.CookId);
 
         var createResponse = await client.PostAsJsonAsync(
             "/api/meals/portions",
@@ -62,11 +70,53 @@ public sealed class MealPortionLifecycleTests : IClassFixture<MarmiteApiFactory>
             $"/api/meals/portions/{created!.MealPortionId}/reserve",
             null);
 
-        var errorBody = await reserveResponse.Content.ReadAsStringAsync();
-
-        Console.WriteLine(errorBody);
-
         Assert.Equal(HttpStatusCode.OK, reserveResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reserve_should_reject_when_cook_is_suspended()
+    {
+        var client = _factory.CreateClient();
+
+        var cook = await CreateCook(client);
+
+        await ActivateCook(client, cook.CookId);
+
+        var mealOfferId = await CreateMealOffer(client, cook.CookId);
+
+        var createResponse = await client.PostAsJsonAsync(
+            "/api/meals/portions",
+            new
+            {
+                MealOfferId = mealOfferId
+            });
+
+        Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+
+        var created =
+            await createResponse.Content
+                .ReadFromJsonAsync<CreateMealPortionResponse>();
+
+        Assert.NotNull(created);
+
+        var suspendResponse = await client.PostAsync(
+            $"/api/cooks/{cook.CookId}/suspend",
+            null);
+
+        Assert.Equal(HttpStatusCode.OK, suspendResponse.StatusCode);
+
+        var reserveResponse = await client.PostAsync(
+            $"/api/meals/portions/{created!.MealPortionId}/reserve",
+            null);
+
+        Assert.Equal(HttpStatusCode.BadRequest, reserveResponse.StatusCode);
+
+        var error =
+            await reserveResponse.Content
+                .ReadFromJsonAsync<ErrorResponse>();
+
+        Assert.NotNull(error);
+        Assert.Equal("MealOffer.SuspendedCook", error!.Code);
     }
 
     [Fact]
@@ -82,19 +132,18 @@ public sealed class MealPortionLifecycleTests : IClassFixture<MarmiteApiFactory>
     }
 
     private static async Task<Guid> CreateMealOffer(
-        HttpClient client)
+        HttpClient client,
+        Guid cookId)
     {
         var response = await client.PostAsJsonAsync(
             "/api/meals",
-        new
-        {
-            CookId = Guid.Parse(
-        "22222222-2222-2222-2222-222222222222"),
-            Type = 1,
-            AvailableQuantity = 5,
-            Containers = new[] { 1 }
-        });
-
+            new
+            {
+                CookId = cookId,
+                Type = 1,
+                AvailableQuantity = 5,
+                Containers = new[] { 1 }
+            });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -107,6 +156,44 @@ public sealed class MealPortionLifecycleTests : IClassFixture<MarmiteApiFactory>
         return created!.MealOfferId;
     }
 
+    private static async Task<CreateCookResponse> CreateCook(
+        HttpClient client)
+    {
+        var response = await client.PostAsync(
+            "/api/cooks",
+            content: null);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            response.StatusCode);
+
+        var created =
+            await response.Content
+                .ReadFromJsonAsync<CreateCookResponse>();
+
+        Assert.NotNull(created);
+
+        return created!;
+    }
+
+    private static async Task ActivateCook(
+        HttpClient client,
+        Guid cookId)
+    {
+        var response = await client.PostAsync(
+            $"/api/cooks/{cookId}/activate",
+            content: null);
+
+        Assert.Equal(
+            HttpStatusCode.OK,
+            response.StatusCode);
+    }
+
+    private sealed record CreateCookResponse(
+        bool Success,
+        Guid CookId,
+        int Status);
+
     private sealed record CreateMealOfferResponse(
         bool Success,
         Guid MealOfferId);
@@ -117,4 +204,8 @@ public sealed class MealPortionLifecycleTests : IClassFixture<MarmiteApiFactory>
 
     private sealed record MealPortionActionResponse(
         bool Success);
+
+    private sealed record ErrorResponse(
+        string Code,
+        string Message);
 }

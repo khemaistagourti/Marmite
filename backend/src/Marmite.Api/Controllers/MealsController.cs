@@ -185,8 +185,9 @@ public sealed class MealsController : ControllerBase
             });
         }
 
-        var result = _reservePortionHandler.Handle(
-            new ReserveMealPortionCommand(portion));
+        var result = await _reservePortionHandler.Handle(
+            new ReserveMealPortionCommand(portion),
+            cancellationToken);
 
         if (result.IsFailure)
         {
