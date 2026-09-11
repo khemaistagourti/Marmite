@@ -738,4 +738,17 @@ public sealed class OrderTests
             PaymentStatus.Validated,
             order.PaymentStatus);
     }
+
+    [Fact]
+    public void Allocate_should_not_change_allocated_quantity_when_allocation_is_rejected()
+    {
+        var line = OrderLine.Create(MealId.New(), 3);
+
+        Assert.True(line.Allocate(2).IsSuccess);
+
+        var result = line.Allocate(2);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal(2, line.AllocatedQuantity);
+    }
 }
