@@ -12,7 +12,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            2);
+            2,
+            10m);
 
         var missing = offer.MissingSafetyRequirements();
 
@@ -31,7 +32,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            2);
+            2,
+            10m);
 
         var missing = offer.MissingSafetyRequirements();
 
@@ -49,7 +51,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            2);
+            2,
+            10m);
 
         var missing = offer.MissingOptionalRequirements();
 
@@ -68,7 +71,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            2);
+            2,
+            10m);
 
         offer.AddContainer(ServingContainerType.SoupContainer);
 
@@ -84,7 +88,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            2);
+            2,
+            10m);
 
         offer.AddUtensil(UtensilType.Spoon);
 
@@ -102,7 +107,8 @@ public sealed class MealOfferTests
             MealId.New(),
             cookId,
             MealType.MainDish,
-            2);
+            2,
+            10m);
 
         Assert.Equal(cookId, offer.CookId);
     }
@@ -115,7 +121,8 @@ public sealed class MealOfferTests
                 MealId.New(),
                 CookId.Empty,
                 MealType.MainDish,
-                2));
+                2,
+                10m));
     }
 
     [Fact]
@@ -125,7 +132,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            2);
+            2,
+            10m);
 
         Assert.Equal(2, offer.AvailableQuantity);
     }
@@ -138,7 +146,8 @@ public sealed class MealOfferTests
                 MealId.New(),
                 CookId.New(),
                 MealType.MainDish,
-                0));
+                0,
+                10m));
     }
 
     [Fact]
@@ -149,7 +158,8 @@ public sealed class MealOfferTests
                 MealId.New(),
                 CookId.New(),
                 MealType.MainDish,
-                -1));
+                -1,
+                10m));
     }
 
     [Fact]
@@ -159,7 +169,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            2);
+            2,
+            10m);
 
         var missing = offer.MissingSafetyRequirements();
 
@@ -175,7 +186,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            2);
+            2,
+            10m);
 
         Assert.Equal(2, offer.AvailableQuantity);
     }
@@ -187,7 +199,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            5);
+            5,
+            10m);
 
         var result = offer.ReserveQuantity(2);
 
@@ -202,7 +215,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            2);
+            2,
+            10m);
 
         var result = offer.ReserveQuantity(3);
 
@@ -221,7 +235,8 @@ public sealed class MealOfferTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            2);
+            2,
+            10m);
 
         var result = offer.ReserveQuantity(0);
 
@@ -231,5 +246,30 @@ public sealed class MealOfferTests
             result.Error.Code);
 
         Assert.Equal(2, offer.AvailableQuantity);
+    }
+
+    [Fact]
+    public void Create_should_assign_price()
+    {
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            2,
+            12.50m);
+
+        Assert.Equal(12.50m, offer.Price);
+    }
+
+    [Fact]
+    public void Create_should_reject_non_positive_price()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            MealOffer.Create(
+                MealId.New(),
+                CookId.New(),
+                MealType.MainDish,
+                2,
+                0m));
     }
 }

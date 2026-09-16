@@ -16,7 +16,8 @@ public sealed class CreateMealPortionHandlerTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            5);
+            5,
+            10m);
 
         var portionId = MealPortionId.New();
 
@@ -41,7 +42,8 @@ public sealed class CreateMealPortionHandlerTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            5);
+            5,
+            10m);
 
         var result = _handler.Handle(
             new CreateMealPortionCommand(

@@ -46,6 +46,10 @@ namespace Marmite.Persistence.Migrations
                     b.Property<Guid>("CookId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 

@@ -1,4 +1,4 @@
-﻿namespace Marmite.Domain.Users;
+namespace Marmite.Domain.Users;
 
 public readonly record struct UserId(Guid Value)
 {

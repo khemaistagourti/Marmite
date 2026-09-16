@@ -36,7 +36,8 @@ public sealed class ReserveMealQuantityHandlerTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            5);
+            5,
+            10m);
 
         var repository = new FakeMealOfferRepository(mealOffer);
         var handler = new ReserveMealQuantityHandler(repository);
@@ -63,7 +64,8 @@ public sealed class ReserveMealQuantityHandlerTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            2);
+            2,
+            10m);
 
         var repository = new FakeMealOfferRepository(mealOffer);
         var handler = new ReserveMealQuantityHandler(repository);

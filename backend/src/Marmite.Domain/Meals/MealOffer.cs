@@ -7,17 +7,20 @@ public sealed class MealOffer
 {
     private readonly HashSet<int> _providedContainers = [];
     private readonly HashSet<int> _providedUtensils = [];
-
+    public decimal Price { get; private set; }
     private MealOffer(
         MealId id,
         CookId cookId,
         MealType type,
-        int availableQuantity)
+    int availableQuantity,
+    decimal price)
     {
         Id = id;
         CookId = cookId;
         Type = type;
         AvailableQuantity = availableQuantity;
+        Price = price;
+
     }
 
     public MealId Id { get; }
@@ -37,7 +40,8 @@ public sealed class MealOffer
         MealId id,
         CookId cookId,
         MealType type,
-        int availableQuantity)
+        int availableQuantity,
+        decimal price)
     {
         if (id.IsEmpty)
         {
@@ -52,7 +56,12 @@ public sealed class MealOffer
                 "Cook id cannot be empty.",
                 nameof(cookId));
         }
-
+        if (price <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(price),
+                "Price must be greater than zero.");
+        }
         if (availableQuantity <= 0)
         {
             throw new ArgumentOutOfRangeException(
@@ -61,10 +70,11 @@ public sealed class MealOffer
         }
 
         return new MealOffer(
-            id,
-            cookId,
-            type,
-            availableQuantity);
+         id,
+         cookId,
+         type,
+         availableQuantity,
+         price);
     }
 
     public Result ReserveQuantity()

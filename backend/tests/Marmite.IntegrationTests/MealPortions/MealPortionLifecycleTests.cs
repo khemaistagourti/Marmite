@@ -142,6 +142,7 @@ public sealed class MealPortionLifecycleTests : IClassFixture<MarmiteApiFactory>
                 CookId = cookId,
                 Type = 1,
                 AvailableQuantity = 5,
+                Price = 10m,
                 Containers = new[] { 1 }
             });
 

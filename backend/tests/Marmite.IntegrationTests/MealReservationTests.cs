@@ -29,6 +29,7 @@ public sealed class MealReservationTests : IClassFixture<MarmiteApiFactory>
         "22222222-2222-2222-2222-222222222222"),
      Type = 1,
      AvailableQuantity = 5,
+     Price = 10m,
      Containers = new[] { 1 }
  });
 
@@ -60,6 +61,7 @@ public sealed class MealReservationTests : IClassFixture<MarmiteApiFactory>
                     "22222222-2222-2222-2222-222222222222"),
                 Type = 1,
                 AvailableQuantity = 5,
+                Price = 10m,
                 Containers = new[] { 1 }
             });
 
@@ -101,6 +103,7 @@ public sealed class MealReservationTests : IClassFixture<MarmiteApiFactory>
                     "22222222-2222-2222-2222-222222222222"),
                 Type = 1,
                 AvailableQuantity = 1,
+                Price = 10m,
                 Containers = new[] { 1 }
             });
 

@@ -29,6 +29,11 @@ public sealed class MealOfferConfiguration
 
         builder.Property(x => x.AvailableQuantity)
             .IsRequired();
+
+        builder.Property(x => x.Price)
+    .HasPrecision(10, 2)
+    .IsRequired();
+
         builder.Property<uint>("xmin")
     .IsRowVersion()
     .ValueGeneratedOnAddOrUpdate();

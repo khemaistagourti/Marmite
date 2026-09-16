@@ -12,7 +12,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -30,7 +31,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
         offer.AddContainer(ServingContainerType.FoodBox);
 
         var portion = MealPortion.Create(
@@ -51,7 +53,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
 
         offer.AddContainer(ServingContainerType.FoodBox);
 
@@ -71,7 +74,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -92,7 +96,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -115,7 +120,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -138,7 +144,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -162,7 +169,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
         offer.AddContainer(ServingContainerType.FoodBox);
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -183,7 +191,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
         offer.AddContainer(ServingContainerType.FoodBox);
 
         var portion = MealPortion.Create(
@@ -207,7 +216,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            1);
+            1,
+            10m);
 
         offer.AddContainer(ServingContainerType.SoupContainer);
 
@@ -228,7 +238,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            1);
+            1,
+            10m);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -253,7 +264,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            1);
+            1,
+            10m);
 
         offer.AddUtensil(UtensilType.Spoon);
 
@@ -269,7 +281,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.Soup,
-            1);
+            1,
+            10m);
 
         offer.AddContainer(ServingContainerType.SoupContainer);
         offer.AddUtensil(UtensilType.Spoon);
@@ -285,7 +298,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
 
         offer.AddContainer(ServingContainerType.FoodBox);
 
@@ -320,7 +334,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
 
         offer.AddContainer(ServingContainerType.FoodBox);
 
@@ -346,7 +361,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            1);
+            1,
+            10m);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),
@@ -363,13 +379,14 @@ public sealed class MealPortionTests
     }
 
     [Fact]
-     public void Cancel_should_release_reserved_quantity()
+    public void Cancel_should_release_reserved_quantity()
     {
         var offer = MealOffer.Create(
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            3);
+            3,
+            10m);
 
         offer.AddContainer(ServingContainerType.FoodBox);
 
@@ -396,7 +413,8 @@ public sealed class MealPortionTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            3);
+            3,
+            10m);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),

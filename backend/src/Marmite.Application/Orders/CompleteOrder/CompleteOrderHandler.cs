@@ -29,10 +29,10 @@ public sealed class CompleteOrderHandler
                     "Order was not found."));
         }
 
-var result = order.Complete(
-    command.PickupCode,
-    DateTimeOffset.UtcNow);
-    
+        var result = order.Complete(
+            command.PickupCode,
+            DateTimeOffset.UtcNow);
+
         if (result.IsFailure)
         {
             return result;

@@ -16,7 +16,8 @@ public sealed class MarkMealPortionReadyForPickupHandlerTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            5);
+            5,
+            10m);
 
         offer.AddContainer(ServingContainerType.FoodBox);
 
@@ -42,7 +43,8 @@ public sealed class MarkMealPortionReadyForPickupHandlerTests
             MealId.New(),
             CookId.New(),
             MealType.MainDish,
-            5);
+            5,
+            10m);
 
         var portion = MealPortion.Create(
             MealPortionId.New(),

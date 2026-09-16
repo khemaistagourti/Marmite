@@ -11,7 +11,7 @@ using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
 using Marmite.Infrastructure.Meals;
 using Microsoft.AspNetCore.Mvc;
- 
+
 namespace Marmite.Api.Controllers;
 
 [ApiController]
@@ -55,6 +55,8 @@ public sealed class MealsController : ControllerBase
             new CookId(request.CookId),
             (MealType)request.Type,
             request.AvailableQuantity,
+                request.Price,
+
             request.Containers);
 
         var result = await _createHandler.Handle(

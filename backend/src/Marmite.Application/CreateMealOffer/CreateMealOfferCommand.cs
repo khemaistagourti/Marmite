@@ -8,4 +8,5 @@ public sealed record CreateMealOfferCommand(
     CookId CookId,
     MealType Type,
     int AvailableQuantity,
+    decimal Price,
     IReadOnlyCollection<int>? Containers);

@@ -25,7 +25,8 @@ public sealed class CreateMealOfferHandler
                 command.MealOfferId,
                 command.CookId,
                 command.Type,
-                command.AvailableQuantity);
+                command.AvailableQuantity,
+                command.Price);
         }
         catch (ArgumentException exception)
         {

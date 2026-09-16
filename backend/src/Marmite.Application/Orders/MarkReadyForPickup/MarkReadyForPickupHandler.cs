@@ -29,7 +29,7 @@ public sealed class MarkReadyForPickupHandler
                     "Order was not found."));
         }
 
-var result = order.MarkReadyForPickup(DateTimeOffset.UtcNow);
+        var result = order.MarkReadyForPickup(DateTimeOffset.UtcNow);
         if (result.IsFailure)
         {
             return result;

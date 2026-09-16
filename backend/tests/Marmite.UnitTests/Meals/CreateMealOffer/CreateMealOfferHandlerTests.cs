@@ -21,6 +21,7 @@ public sealed class CreateMealOfferHandlerTests
             cookId,
             MealType.MainDish,
             5,
+            10m,
             null);
 
         var result = await handler.Handle(

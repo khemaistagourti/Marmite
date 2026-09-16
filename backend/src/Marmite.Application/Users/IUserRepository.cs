@@ -1,4 +1,4 @@
-﻿using Marmite.Domain.Users;
+using Marmite.Domain.Users;
 
 namespace Marmite.Application.Users;
 
