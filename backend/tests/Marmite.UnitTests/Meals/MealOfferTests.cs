@@ -272,4 +272,19 @@ public sealed class MealOfferTests
                 2,
                 0m));
     }
+
+    [Fact]
+    public void Create_should_accept_minimum_positive_price()
+    {
+        // BR-221: Marmite must not impose an artificially low price minimum.
+        // A seller must be able to set any positive price, including the minimum valid 0.01m.
+        var offer = MealOffer.Create(
+            MealId.New(),
+            CookId.New(),
+            MealType.MainDish,
+            2,
+            0.01m);
+
+        Assert.Equal(0.01m, offer.Price);
+    }
 }
