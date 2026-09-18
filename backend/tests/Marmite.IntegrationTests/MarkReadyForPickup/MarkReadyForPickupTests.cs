@@ -17,12 +17,31 @@ public sealed class MarkReadyForPickupTests : IClassFixture<MarmiteApiFactory>
     {
         var client = _factory.CreateClient();
 
+        // First, create a meal offer with required safety-critical containers
+        var mealCreateResponse = await client.PostAsJsonAsync(
+            "/api/meals",
+            new
+            {
+                CookId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                Type = 1, // MainDish
+                AvailableQuantity = 5,
+                Price = 10m,
+                Containers = new[] { 1 } // SafetyCritical container
+            });
+
+        Assert.Equal(HttpStatusCode.OK, mealCreateResponse.StatusCode);
+
+        var mealOfferResponse = await mealCreateResponse.Content
+            .ReadFromJsonAsync<CreateMealOfferResponse>();
+
+        Assert.NotNull(mealOfferResponse);
+        Assert.NotEqual(Guid.Empty, mealOfferResponse!.MealOfferId);
+
         var createResponse = await client.PostAsJsonAsync(
             "/api/orders",
             new
             {
-                MealId = Guid.Parse(
-                    "11111111-1111-1111-1111-111111111111"),
+                MealId = mealOfferResponse.MealOfferId,
                 Quantity = 2
             });
 
@@ -66,12 +85,31 @@ public sealed class MarkReadyForPickupTests : IClassFixture<MarmiteApiFactory>
     {
         var client = _factory.CreateClient();
 
+        // First, create a meal offer with required safety-critical containers
+        var mealCreateResponse = await client.PostAsJsonAsync(
+            "/api/meals",
+            new
+            {
+                CookId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                Type = 1, // MainDish
+                AvailableQuantity = 5,
+                Price = 10m,
+                Containers = new[] { 1 } // SafetyCritical container
+            });
+
+        Assert.Equal(HttpStatusCode.OK, mealCreateResponse.StatusCode);
+
+        var mealOfferResponse = await mealCreateResponse.Content
+            .ReadFromJsonAsync<CreateMealOfferResponse>();
+
+        Assert.NotNull(mealOfferResponse);
+        Assert.NotEqual(Guid.Empty, mealOfferResponse!.MealOfferId);
+
         var createResponse = await client.PostAsJsonAsync(
             "/api/orders",
             new
             {
-                MealId = Guid.Parse(
-                    "11111111-1111-1111-1111-111111111111"),
+                MealId = mealOfferResponse.MealOfferId,
                 Quantity = 2
             });
 
@@ -96,4 +134,7 @@ public sealed class MarkReadyForPickupTests : IClassFixture<MarmiteApiFactory>
 
     private sealed record CreateOrderResponse(
         string PickupCode);
+
+    private sealed record CreateMealOfferResponse(
+        Guid MealOfferId);
 }

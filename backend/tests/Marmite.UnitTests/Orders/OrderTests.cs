@@ -1,3 +1,4 @@
+using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
 using Marmite.Domain.Orders;
 
@@ -786,5 +787,49 @@ public sealed class OrderTests
 
         Assert.True(result.IsFailure);
         Assert.Equal(2, line.AllocatedQuantity);
+    }
+
+    // BR-250, BR-251, BR-252, BR-253, BR-254: Tests for meal offer requirements validation
+    // These tests document that Order itself doesn't validate requirements (that's the handler's job),
+    // but we verify that MarkReadyForPickup continues to work correctly.
+    // The handler (MarkReadyForPickupHandler) is responsible for checking MealOffer.MissingSafetyRequirements()
+
+    [Fact]
+    public void MarkReadyForPickup_should_succeed_for_confirmed_order_at_domain_level()
+    {
+        // This test verifies that Order.MarkReadyForPickup() itself doesn't check requirements.
+        // Requirements validation happens at the handler level (MarkReadyForPickupHandler).
+        // BR-254: "Un repas préparé n'est pas automatiquement considéré comme disponible pour remise"
+        // is enforced at the application layer by checking MealOffer.MissingSafetyRequirements()
+
+        var line = OrderLine.Create(MealId.New(), 3);
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+        order.Confirm();
+
+        var result = order.MarkReadyForPickup(ReadyAt);
+
+        // At domain level, Order.MarkReadyForPickup only checks Order status, not MealOffer requirements
+        Assert.True(result.IsSuccess);
+        Assert.Equal(OrderStatus.ReadyForPickup, order.Status);
+    }
+
+    [Fact]
+    public void Confirmed_order_transitions_correctly_to_ready_for_pickup()
+    {
+        // BR-254 domain compliance: verify state machine integrity
+        var line = OrderLine.Create(MealId.New(), 3);
+        line.Allocate(3);
+
+        var order = Order.Create(line);
+        Assert.Equal(OrderStatus.Pending, order.Status);
+
+        order.Confirm();
+        Assert.Equal(OrderStatus.Confirmed, order.Status);
+
+        var result = order.MarkReadyForPickup(ReadyAt);
+        Assert.True(result.IsSuccess);
+        Assert.Equal(OrderStatus.ReadyForPickup, order.Status);
     }
 }
