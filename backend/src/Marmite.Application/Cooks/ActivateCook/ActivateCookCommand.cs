@@ -1,7 +1,7 @@
 using Marmite.Domain.Cooks;
 
 namespace Marmite.Application.Cooks.ActivateCook;
-//comment
+//commentprinc
 public sealed record ActivateCookCommand(CookId CookId);    
 
 //coment1
