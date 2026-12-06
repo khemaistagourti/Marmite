@@ -16,9 +16,37 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .HasConversion(
                 id => id.Value,
                 value => new UserId(value))
+            .ValueGeneratedNever()
+            .IsRequired();
+
+        // BR-031 : l'adresse e-mail est normalisée par le domaine et unique.
+        builder.Property(x => x.Email)
+            .HasMaxLength(254)
+            .IsRequired();
+
+        builder.HasIndex(x => x.Email)
+            .IsUnique();
+
+        builder.Property(x => x.DisplayName)
+            .HasMaxLength(100)
+            .IsRequired();
+
+        // BR-032 : seul le hachage est stocké.
+        builder.Property(x => x.PasswordHash)
+            .HasMaxLength(300)
+            .IsRequired();
+
+        builder.Property(x => x.Role)
+            .HasConversion<int>()
             .IsRequired();
 
         builder.Property(x => x.Status)
+            .HasConversion<int>()
             .IsRequired();
+
+        builder.Property(x => x.CreatedAt)
+            .IsRequired();
+
+        builder.Ignore(x => x.IsActive);
     }
 }

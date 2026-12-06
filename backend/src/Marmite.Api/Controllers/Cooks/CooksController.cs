@@ -4,11 +4,13 @@ using Marmite.Application.Cooks.DeactivateCook;
 using Marmite.Application.Cooks.RejectCook;
 using Marmite.Application.Cooks.SuspendCook;
 using Marmite.Domain.Cooks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marmite.Api.Controllers.Cooks;
 
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/cooks")]
 public sealed class CooksController : ControllerBase
 {

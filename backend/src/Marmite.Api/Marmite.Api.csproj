@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Marmite.Application\Marmite.Application.csproj" />
     <ProjectReference Include="..\Marmite.Infrastructure\Marmite.Infrastructure.csproj" />
+    <ProjectReference Include="..\Marmite.Infrastructure.Common\Marmite.Infrastructure.Common.csproj" />
     <ProjectReference Include="..\Marmite.Contracts\Marmite.Contracts.csproj" />
   </ItemGroup>
 

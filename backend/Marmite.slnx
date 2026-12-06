@@ -5,6 +5,7 @@
     <Project Path="src/Marmite.Contracts/Marmite.Contracts.csproj" />
     <Project Path="src/Marmite.Domain/Marmite.Domain.csproj" />
     <Project Path="src/Marmite.Infrastructure/Marmite.Infrastructure.csproj" />
+    <Project Path="src/Marmite.Infrastructure.Common/Marmite.Infrastructure.Common.csproj" />
     <Project Path="src/Marmite.Persistence/Marmite.Persistence.csproj" />
     <Project Path="src/Marmite.SharedKernel/Marmite.SharedKernel.csproj" />
   </Folder>

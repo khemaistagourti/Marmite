@@ -1,5 +1,5 @@
 using Marmite.Application.Meals;
-using Marmite.Application.Orders;
+using Marmite.Domain.Orders;
 using Marmite.SharedKernel.Primitives;
 
 namespace Marmite.Application.Orders.MarkReadyForPickup;
@@ -8,35 +8,37 @@ public sealed class MarkReadyForPickupHandler
 {
     private readonly IOrderRepository _orderRepository;
     private readonly IMealOfferRepository _mealOfferRepository;
+    private readonly TimeProvider _time;
 
     public MarkReadyForPickupHandler(
         IOrderRepository orderRepository,
-        IMealOfferRepository mealOfferRepository)
+        IMealOfferRepository mealOfferRepository,
+        TimeProvider? time = null)
     {
         _orderRepository = orderRepository;
         _mealOfferRepository = mealOfferRepository;
+        _time = time ?? TimeProvider.System;
     }
 
     public async Task<Result> Handle(
         MarkReadyForPickupCommand command,
         CancellationToken cancellationToken)
     {
-        var order = await _orderRepository.GetByPickupCodeAsync(
-            command.PickupCode,
+        var order = await _orderRepository.GetByIdAsync(
+            command.OrderId,
             cancellationToken);
 
-        if (order is null)
+        var access = OrderAccess.CheckCook(order, command.Actor, requireSelling: true);
+
+        if (access.IsFailure)
         {
-            return Result.Failure(
-                new Error(
-                    "Order.NotFound",
-                    "Order was not found."));
+            return access;
         }
 
-        // BR-250, BR-251, BR-254: Verify meal offer has all necessary delivery requirements
-        // before allowing transition to ReadyForPickup
+        // BR-250, BR-251, BR-254 : les exigences de remise critiques doivent être
+        // satisfaites avant de passer à ReadyForPickup.
         var mealOffer = await _mealOfferRepository.GetByIdAsync(
-            order.Line.MealId,
+            order!.Line.MealId,
             cancellationToken);
 
         if (mealOffer is null)
@@ -56,11 +58,18 @@ public sealed class MarkReadyForPickupHandler
                     "Meal offer cannot be marked ready for pickup because safety-critical requirements are missing."));
         }
 
-        var result = order.MarkReadyForPickup(DateTimeOffset.UtcNow);
+        var now = _time.GetUtcNow();
+
+        var result = order.MarkReadyForPickup(now);
         if (result.IsFailure)
         {
             return result;
         }
+
+        order.AddEvent(
+            OrderEventTypes.ReadyForPickup,
+            now,
+            command.Actor.DisplayName);
 
         await _orderRepository.SaveChangesAsync(
             cancellationToken);

@@ -1,280 +1,224 @@
+using Marmite.Application.Orders;
 using Marmite.Application.Orders.AllocateOrderLine;
 using Marmite.Application.Orders.CompleteOrder;
 using Marmite.Application.Orders.ConfirmOrder;
 using Marmite.Application.Orders.CreateOrder;
-using Marmite.Application.Orders.GetOrder;
 using Marmite.Application.Orders.MarkReadyForPickup;
 using Marmite.Contracts.Orders;
 using Marmite.Domain.Meals;
+using Marmite.Domain.Orders;
+using Marmite.SharedKernel.Primitives;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marmite.Api.Controllers;
 
-[ApiController]
+/// <summary>
+/// Commandes. Les commandes sont identifiées par un identifiant technique ; le code de
+/// remise ne sert jamais d'identifiant (BR-411). Chaque action vérifie le rôle et la
+/// propriété côté serveur (BR-034, BR-622).
+/// </summary>
 [Route("api/orders")]
-public sealed class OrdersController : ControllerBase
+public sealed class OrdersController : MarmiteControllerBase
 {
-    private readonly CreateOrderHandler _createHandler;
-    private readonly AllocateOrderLineHandler _allocateHandler;
-    private readonly ConfirmOrderHandler _confirmHandler;
-    private readonly MarkReadyForPickupHandler _markReadyHandler;
-    private readonly CompleteOrderHandler _completeHandler;
-    private readonly GetOrderHandler _getHandler;
-    public OrdersController(
-        CreateOrderHandler createHandler,
-        AllocateOrderLineHandler allocateHandler,
-        ConfirmOrderHandler confirmHandler,
-        MarkReadyForPickupHandler markReadyHandler,
-        CompleteOrderHandler completeHandler,
-        GetOrderHandler getHandler)
+    private readonly OrderQueries _queries;
+
+    public OrdersController(OrderQueries queries)
     {
-        _createHandler = createHandler;
-        _allocateHandler = allocateHandler;
-        _confirmHandler = confirmHandler;
-        _markReadyHandler = markReadyHandler;
-        _completeHandler = completeHandler;
-        _getHandler = getHandler;
+        _queries = queries;
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateOrder(
+    public Task<IActionResult> Create(
         CreateOrderRequest request,
+        [FromServices] CreateOrderHandler handler,
         CancellationToken cancellationToken)
     {
-        var command = new CreateOrderCommand(
-            new MealId(request.MealId),
-            request.Quantity);
-
-        var result = await _createHandler.Handle(
-            command,
-            cancellationToken);
-
-        if (result.IsFailure)
+        return WithActor(async actor =>
         {
-            return BadRequest(new
-            {
-                Code = result.Error.Code,
-                Message = result.Error.Description
-            });
-        }
+            var result = await handler.Handle(
+                new CreateOrderCommand(actor, new MealId(request.OfferId), request.Quantity),
+                cancellationToken);
 
-        return StatusCode(
-            StatusCodes.Status201Created,
-            new CreateOrderResponse(result.Value));
+            if (result.IsFailure)
+            {
+                return Fail(result.Error);
+            }
+
+            var view = await _queries.GetAsync(actor, result.Value, cancellationToken);
+
+            return view.IsFailure
+                ? Fail(view.Error)
+                : Created($"/api/orders/{result.Value}", view.Value);
+        });
     }
-    [HttpPost("{pickupCode}/confirm")]
-    public async Task<IActionResult> ConfirmOrder(
-    string pickupCode,
-    CancellationToken cancellationToken)
+
+    [HttpGet("mine")]
+    public Task<IActionResult> Mine(CancellationToken cancellationToken)
     {
-        var command = new ConfirmOrderCommand(pickupCode);
-
-        var result = await _confirmHandler.Handle(
-            command,
-            cancellationToken);
-
-        if (result.IsFailure)
+        return WithActor(async actor =>
         {
-            return result.Error.Code switch
-            {
-                "Order.NotFound" =>
-                    NotFound(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
+            var result = await _queries.ListMineAsync(actor, cancellationToken);
 
-                "Order.LineNotFullyAllocated" or
-                "Order.InvalidStatus" =>
-                    BadRequest(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
-
-                _ =>
-                    StatusCode(
-                        StatusCodes.Status500InternalServerError,
-                        new
-                        {
-                            Code = result.Error.Code,
-                            Message = result.Error.Description
-                        })
-            };
-        }
-
-        return Ok(new { Success = true });
+            return result.IsFailure ? Fail(result.Error) : Ok(result.Value);
+        });
     }
 
-    [HttpPost("{pickupCode}/ready")]
-    public async Task<IActionResult> MarkReadyForPickup(
-    string pickupCode,
-    CancellationToken cancellationToken)
+    [HttpGet("{orderId:guid}")]
+    public Task<IActionResult> Get(Guid orderId, CancellationToken cancellationToken)
     {
-        var command = new MarkReadyForPickupCommand(pickupCode);
-
-        var result = await _markReadyHandler.Handle(
-            command,
-            cancellationToken);
-
-        if (result.IsFailure)
+        return WithActor(async actor =>
         {
-            return result.Error.Code switch
-            {
-                "Order.NotFound" =>
-                    NotFound(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
+            var result = await _queries.GetAsync(actor, new OrderId(orderId), cancellationToken);
 
-                "Order.InvalidStatus" =>
-                    BadRequest(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
-
-                _ =>
-                    StatusCode(
-                        StatusCodes.Status500InternalServerError,
-                        new
-                        {
-                            Code = result.Error.Code,
-                            Message = result.Error.Description
-                        })
-            };
-        }
-
-        return Ok(new { Success = true });
+            return result.IsFailure ? Fail(result.Error) : Ok(result.Value);
+        });
     }
 
-    [HttpPost("{pickupCode}/complete")]
-    public async Task<IActionResult> CompleteOrder(
-    string pickupCode,
-    CancellationToken cancellationToken)
+    [HttpGet("{orderId:guid}/events")]
+    public Task<IActionResult> Events(Guid orderId, CancellationToken cancellationToken)
     {
-        var command = new CompleteOrderCommand(pickupCode);
-
-        var result = await _completeHandler.Handle(
-            command,
-            cancellationToken);
-
-        if (result.IsFailure)
+        return WithActor(async actor =>
         {
-            return result.Error.Code switch
-            {
-                "Order.NotFound" =>
-                    NotFound(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
+            var result = await _queries.EventsAsync(actor, new OrderId(orderId), cancellationToken);
 
-                "Order.InvalidStatus" or
-                "Order.InvalidPickupCode" =>
-                    BadRequest(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
-
-                _ =>
-                    StatusCode(
-                        StatusCodes.Status500InternalServerError,
-                        new
-                        {
-                            Code = result.Error.Code,
-                            Message = result.Error.Description
-                        })
-            };
-        }
-
-        return Ok(new { Success = true });
+            return result.IsFailure ? Fail(result.Error) : Ok(result.Value);
+        });
     }
 
-    [HttpPost("{pickupCode}/allocate")]
-    public async Task<IActionResult> AllocateOrderLine(
-        string pickupCode,
+    [HttpPost("{orderId:guid}/pay")]
+    public Task<IActionResult> Pay(
+        Guid orderId,
+        PayOrderRequest request,
+        [FromServices] PayOrderHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return Act(
+            orderId,
+            actor => handler.Handle(
+                new PayOrderCommand(actor, new OrderId(orderId), request.Method),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    [HttpPost("{orderId:guid}/cancel")]
+    public Task<IActionResult> Cancel(
+        Guid orderId,
+        [FromServices] CancelOrderHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return Act(
+            orderId,
+            actor => handler.Handle(
+                new CancelOrderCommand(actor, new OrderId(orderId)),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    [HttpPost("{orderId:guid}/allocate")]
+    public Task<IActionResult> Allocate(
+        Guid orderId,
         AllocateOrderLineRequest request,
+        [FromServices] AllocateOrderLineHandler handler,
         CancellationToken cancellationToken)
     {
-        var command = new AllocateOrderLineCommand(
-            pickupCode,
-            request.Quantity);
-
-        var result = await _allocateHandler.Handle(
-            command,
+        return Act(
+            orderId,
+            actor => handler.Handle(
+                new AllocateOrderLineCommand(actor, new OrderId(orderId), request.Quantity),
+                cancellationToken),
             cancellationToken);
-
-        if (result.IsFailure)
-        {
-            return result.Error.Code switch
-            {
-                "Order.NotFound" =>
-                    NotFound(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
-
-                "OrderLine.InvalidAllocationQuantity" or
-                "OrderLine.AllocationExceedsQuantity" =>
-                    BadRequest(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
-
-                _ =>
-                    StatusCode(
-                        StatusCodes.Status500InternalServerError,
-                        new
-                        {
-                            Code = result.Error.Code,
-                            Message = result.Error.Description
-                        })
-            };
-        }
-
-        return Ok(new { Success = true });
     }
 
-    [HttpGet("{pickupCode}")]
-    public async Task<IActionResult> GetOrder(
-    string pickupCode,
-    CancellationToken cancellationToken)
+    [HttpPost("{orderId:guid}/confirm")]
+    public Task<IActionResult> Confirm(
+        Guid orderId,
+        [FromServices] ConfirmOrderHandler handler,
+        CancellationToken cancellationToken)
     {
-        var result = await _getHandler.Handle(
-            new GetOrderQuery(pickupCode),
+        return Act(
+            orderId,
+            actor => handler.Handle(
+                new ConfirmOrderCommand(actor, new OrderId(orderId)),
+                cancellationToken),
             cancellationToken);
+    }
 
-        if (result.IsFailure)
+    [HttpPost("{orderId:guid}/ready")]
+    public Task<IActionResult> Ready(
+        Guid orderId,
+        [FromServices] MarkReadyForPickupHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return Act(
+            orderId,
+            actor => handler.Handle(
+                new MarkReadyForPickupCommand(actor, new OrderId(orderId)),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    [HttpPost("{orderId:guid}/complete")]
+    public Task<IActionResult> Complete(
+        Guid orderId,
+        CompleteOrderRequest request,
+        [FromServices] CompleteOrderHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return Act(
+            orderId,
+            actor => handler.Handle(
+                new CompleteOrderCommand(actor, new OrderId(orderId), request.PickupCode ?? string.Empty),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Exécute une action puis renvoie la commande à jour. Même en cas de refus, la
+    /// réponse est celle du contrat d'erreur.
+    /// </summary>
+    private Task<IActionResult> Act(
+        Guid orderId,
+        Func<Marmite.Application.Abstractions.Actor, Task<Result>> action,
+        CancellationToken cancellationToken)
+    {
+        return WithActor(async actor =>
         {
-            return result.Error.Code switch
-            {
-                "Order.NotFound" =>
-                    NotFound(new
-                    {
-                        Code = result.Error.Code,
-                        Message = result.Error.Description
-                    }),
+            var result = await action(actor);
 
-                _ =>
-                    StatusCode(
-                        StatusCodes.Status500InternalServerError,
-                        new
-                        {
-                            Code = result.Error.Code,
-                            Message = result.Error.Description
-                        })
-            };
+            if (result.IsFailure)
+            {
+                return Fail(result.Error);
+            }
+
+            var view = await _queries.GetAsync(actor, new OrderId(orderId), cancellationToken);
+
+            return view.IsFailure ? Fail(view.Error) : Ok(view.Value);
+        });
+    }
+}
+
+/// <summary>Commandes du vendeur connecté.</summary>
+[Route("api/cook/orders")]
+[Authorize(Roles = "Cook")]
+public sealed class CookOrdersController : MarmiteControllerBase
+{
+    [HttpGet]
+    public Task<IActionResult> List(
+        [FromQuery] string? status,
+        [FromServices] OrderQueries queries,
+        CancellationToken cancellationToken)
+    {
+        if (!TryParseEnum<OrderStatus>(status, out var orderStatus))
+        {
+            return Task.FromResult(InvalidFilter("status"));
         }
 
-        return Ok(new GetOrderResponse(
-            result.Value.PickupCode,
-            result.Value.Status,
-            result.Value.Quantity,
-            result.Value.AllocatedQuantity));
+        return WithActor(async actor =>
+        {
+            var result = await queries.ListForCookAsync(actor, orderStatus, cancellationToken);
+
+            return result.IsFailure ? Fail(result.Error) : Ok(result.Value);
+        });
     }
 }

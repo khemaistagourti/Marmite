@@ -4,8 +4,12 @@ namespace Marmite.Application.Orders;
 
 public interface IOrderRepository
 {
-    Task<Order?> GetByPickupCodeAsync(
-        string pickupCode,
+    /// <summary>
+    /// Recherche par identifiant technique. Le code de remise ne permet jamais de
+    /// retrouver une commande (BR-411).
+    /// </summary>
+    Task<Order?> GetByIdAsync(
+        OrderId id,
         CancellationToken cancellationToken);
 
     Task SaveChangesAsync(

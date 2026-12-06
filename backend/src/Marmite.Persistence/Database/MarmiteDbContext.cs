@@ -19,6 +19,7 @@ public sealed class MarmiteDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<Cook> Cooks => Set<Cook>();
     public DbSet<User> Users => Set<User>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(

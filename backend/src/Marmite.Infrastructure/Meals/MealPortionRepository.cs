@@ -37,6 +37,6 @@ public sealed class MealPortionRepository : IMealPortionRepository
     public Task SaveChangesAsync(
         CancellationToken cancellationToken)
     {
-        return _dbContext.SaveChangesAsync(cancellationToken);
+        return _dbContext.SaveWithConflictMappingAsync(cancellationToken);
     }
 }

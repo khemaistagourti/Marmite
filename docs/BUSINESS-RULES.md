@@ -543,6 +543,7 @@ Les états actuellement définis sont :
 - `ReadyForPickup`
 - `Expired`
 - `Completed`
+- `Cancelled` (voir BR-543)
 
 `Expired` n'est pas immédiatement terminal : une récupération tardive reste possible pendant 4 heures après son déclenchement.
 
@@ -1133,6 +1134,180 @@ Il s'agit de la récupération tardive de la commande existante.
 
 ---
 
+# 23 ter. Comptes, rôles et autorisations (v1)
+
+> Règles ajoutées le 6 décembre 2026 pour la première version complète (backend + frontend).
+> Elles précisent BR-020 à BR-025 et BR-620 à BR-623 ; elles ne les remplacent pas.
+
+## BR-030 — Trois rôles
+
+Marmite distingue trois rôles :
+
+- `Customer` : commande et récupère des repas ;
+- `Cook` : vendeur (BR-005), publie des offres et remet les commandes de son commerce ;
+- `Admin` : valide, suspend et supervise.
+
+Le rôle est contrôlé côté serveur à chaque opération (BR-620).
+
+---
+
+## BR-031 — Inscription
+
+- Un client est `Active` dès son inscription.
+- Un vendeur obtient un compte `Active` mais son profil vendeur reste `PendingValidation` tant qu'un administrateur ne l'a pas validé (BR-101, BR-102).
+- Un administrateur ne peut pas être créé par l'inscription publique : il est créé par configuration au démarrage.
+- Une adresse e-mail ne peut être utilisée que pour un seul compte.
+
+---
+
+## BR-032 — Secrets d'authentification
+
+Un mot de passe n'est jamais stocké ni journalisé en clair : seul un condensé salé est conservé.
+Une session repose sur un jeton signé à durée de vie limitée.
+Les secrets (clé de signature, chaîne de connexion, mot de passe administrateur) ne sont jamais écrits dans les journaux ni dans le code (BR-013).
+
+---
+
+## BR-033 — Le statut du compte est revérifié à chaque requête
+
+Un utilisateur suspendu ou désactivé perd immédiatement l'accès, même avec un jeton encore valide (BR-023, BR-024).
+Un vendeur dont le profil n'est pas `Active` ne peut ni publier d'offre ni traiter de commande (BR-103).
+
+---
+
+## BR-034 — Cloisonnement des données
+
+- Un client ne voit que ses propres commandes.
+- Un vendeur ne voit et ne traite que les commandes de son commerce.
+- Un administrateur supervise toutes les commandes (BR-600).
+- Un accès à la ressource d'un autre est refusé (BR-622), sans révéler si elle existe.
+
+---
+
+# 23 quater. Commande : rattachement, réservation, annulation et paiement (v1)
+
+## BR-410 — Une commande est rattachée à un client, un vendeur et une offre
+
+Une commande connaît son client, le vendeur (déduit de l'offre) et l'offre commandée.
+
+---
+
+## BR-411 — L'identifiant de commande n'est pas le code de remise
+
+Une commande est identifiée par un identifiant technique non devinable.
+Le code de remise (BR-400) ne sert jamais à identifier ni à retrouver une commande (BR-403, BR-622).
+
+---
+
+## BR-412 — Le code de remise n'est visible que par le client propriétaire
+
+Le vendeur et l'administrateur n'ont pas accès au code : le vendeur le reçoit du client (BR-402).
+
+---
+
+## BR-413 — Le code est généré de manière imprévisible
+
+Le code de remise est tiré d'une source aléatoire cryptographique (BR-401).
+
+---
+
+## BR-406 — Les essais de code sont limités
+
+Après **5** codes invalides sur une même commande, la remise est bloquée (`Order.PickupCodeLocked`) : une intervention est nécessaire.
+Chaque essai invalide est enregistré (BR-601).
+
+---
+
+## BR-414 — La quantité est réservée dès la création de la commande
+
+La création d'une commande réserve la quantité demandée sur l'offre, dans la même opération (BR-203, BR-710, BR-711).
+Une commande n'est possible que si le vendeur est `Active` (BR-207), l'offre n'est pas retirée et la quantité demandée est disponible (BR-205).
+Une commande refusée ne modifie pas la disponibilité (BR-712).
+
+---
+
+## BR-415 — Le prix est figé à la création
+
+Le prix unitaire de la commande est celui de l'offre au moment de la création ; une modification ultérieure de l'offre ne change pas une commande existante.
+
+---
+
+## BR-543 — Annulation d'une commande
+
+Une commande peut être annulée uniquement en `Pending` ou `Confirmed`, par le client propriétaire ou par le vendeur concerné.
+Une commande `ReadyForPickup`, `Expired` ou `Completed` ne peut plus être annulée : la préparation est engagée et le droit au paiement du vendeur est conservé (BR-437).
+L'annulation passe la commande à `Cancelled`.
+
+---
+
+## BR-544 — Conséquences d'une annulation
+
+Lorsqu'une commande est annulée :
+
+- la quantité réservée est restituée à l'offre (BR-542) ;
+- si le paiement était validé, il est remboursé et le remboursement est tracé (BR-541) ;
+- un paiement non encore validé n'est pas exigible.
+
+---
+
+## BR-505 — Paiement simulé en v1
+
+En v1, le paiement est simulé derrière une abstraction `IPaymentGateway` : aucun débit réel n'est effectué.
+Un prestataire réel pourra être branché sans modifier les règles métier (BR-010).
+Seul le client propriétaire peut payer, une seule fois, tant que la commande n'est ni annulée ni terminée.
+
+---
+
+## BR-441 — L'expiration automatique est portée par le serveur
+
+Un traitement serveur périodique fait passer à `Expired` les commandes `ReadyForPickup` dont la fenêtre normale est écoulée (BR-431).
+La date d'expiration enregistrée est l'**échéance théorique** (`ReadyForPickupAt` + 30 min), pas l'instant d'exécution du traitement, afin que la fenêtre de 4 heures (BR-432) ne dépende pas de la fréquence du traitement (BR-439).
+Une remise tentée avant l'exécution du traitement applique la même règle.
+
+---
+
+# 23 quinquies. Offres et recherche (v1)
+
+## BR-235 — Recherche des offres locales
+
+La liste des offres locales exige la position du client (BR-232) et ne renvoie que des offres :
+
+- dans le rayon demandé, par défaut 5 km (BR-231), plafonné à une valeur configurable (BR-234) ;
+- dont le vendeur est `Active` (BR-103, BR-207) ;
+- non retirées et avec une quantité disponible strictement positive (BR-202) ;
+- triées de la plus proche à la plus éloignée.
+
+---
+
+## BR-675 — Retrait d'une offre
+
+Un vendeur peut retirer une offre (BR-671). Les commandes déjà engagées ne sont pas modifiées.
+
+---
+
+## BR-676 — Publication d'une offre
+
+Une offre n'est publiée que si :
+
+- le vendeur est `Active` (BR-103) ;
+- les contenants obligatoires pour le type de repas sont fournis (BR-112, BR-251) ;
+- quantité et prix sont strictement positifs (BR-202, BR-220) ;
+- le créneau de retrait est cohérent (début avant fin) (BR-673) ;
+- un point de retrait identifiable est connu (BR-691) : par défaut l'adresse du vendeur.
+
+---
+
+## BR-677 — Créneau de retrait terminé
+
+Une offre dont le créneau de retrait est terminé :
+
+- n'apparaît plus dans la recherche (BR-235) ;
+- ne peut plus être commandée (erreur `Offer.PickupWindowEnded`).
+
+Les commandes déjà passées ne sont pas modifiées (BR-675).
+
+---
+
 # 24. Cycle global d'une commande
 
 Le cycle métier de référence est :
@@ -1185,3 +1360,15 @@ Expired
 ```
 
 `Expired` décrit donc une situation opérationnelle de retard ou de non-présentation. Il ne constitue pas, à lui seul, une annulation financière de la commande.
+
+### Branche d'annulation (v1)
+
+```text
+Pending / Confirmed
+   ↓
+Annulation (client ou vendeur)
+   ↓
+Cancelled
+   ├── quantité restituée à l'offre
+   └── paiement validé → remboursé (tracé)
+```

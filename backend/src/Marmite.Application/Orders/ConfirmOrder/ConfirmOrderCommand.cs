@@ -1,4 +1,8 @@
+using Marmite.Application.Abstractions;
+using Marmite.Domain.Orders;
+
 namespace Marmite.Application.Orders.ConfirmOrder;
 
 public sealed record ConfirmOrderCommand(
-    string PickupCode);
+    Actor Actor,
+    OrderId OrderId);

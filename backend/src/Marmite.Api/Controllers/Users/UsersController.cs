@@ -3,11 +3,13 @@ using Marmite.Application.Users.CreateUser;
 using Marmite.Application.Users.DeactivateUser;
 using Marmite.Application.Users.SuspendUser;
 using Marmite.Domain.Users;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marmite.Api.Controllers.Users;
 
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/users")]
 public sealed class UsersController : ControllerBase
 {

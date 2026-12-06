@@ -6,5 +6,6 @@ public enum OrderStatus
     Confirmed = 1,
     ReadyForPickup = 2,
     Completed = 3,
-    Expired = 4
+    Expired = 4,
+    Cancelled = 5
 }

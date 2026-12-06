@@ -1,14 +1,16 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Marmite.Application\Marmite.Application.csproj" />
     <ProjectReference Include="..\Marmite.Domain\Marmite.Domain.csproj" />
     <ProjectReference Include="..\Marmite.SharedKernel\Marmite.SharedKernel.csproj" />
+    <ProjectReference Include="..\Marmite.Infrastructure.Common\Marmite.Infrastructure.Common.csproj" />
     <ProjectReference Include="..\Marmite.Persistence\Marmite.Persistence.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="NewFolder\" />
+    <!-- Configuration, DI et journalisation fournis par le framework partagé. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <PropertyGroup>

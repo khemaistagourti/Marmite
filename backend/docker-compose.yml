@@ -1,3 +1,8 @@
+# Lancement local complet :  docker compose up --build
+#   API  → http://localhost:5034        (démo : client@marmite.test / demo1234)
+#   Base → localhost:5432 (PostgreSQL)
+# Seule la base :            docker compose up postgres
+
 services:
   postgres:
     image: postgres:17
@@ -11,6 +16,34 @@ services:
       - "5432:5432"
     volumes:
       - marmite-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marmite -d marmite"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: marmite-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "5034:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Persistence__Provider: Postgres
+      ConnectionStrings__MarmiteDatabase: "Host=postgres;Port=5432;Database=marmite;Username=marmite;Password=marmite_dev_password"
+      Database__Initialization: EnsureCreated
+      # Valeurs de démonstration locales : à remplacer pour tout autre usage.
+      Jwt__Key: "docker-local-key-change-me-0123456789abcdef"
+      Admin__Email: admin@marmite.test
+      Admin__Password: admin1234
+      Seed__Demo: "true"
+      Cors__AllowedOrigins__0: "http://localhost:4200"
 
 volumes:
   marmite-postgres-data:

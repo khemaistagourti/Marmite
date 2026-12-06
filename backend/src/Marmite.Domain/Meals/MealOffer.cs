@@ -7,6 +7,8 @@ public sealed class MealOffer
 {
     private readonly HashSet<int> _providedContainers = [];
     private readonly HashSet<int> _providedUtensils = [];
+    private readonly HashSet<int> _allergens = [];
+
     public decimal Price { get; private set; }
     private MealOffer(
         MealId id,
@@ -20,8 +22,35 @@ public sealed class MealOffer
         Type = type;
         AvailableQuantity = availableQuantity;
         Price = price;
-
+        Title = string.Empty;
+        Description = string.Empty;
+        CreatedAt = DateTimeOffset.UtcNow;
     }
+
+    /// <summary>Titre affiché au client (BR-650).</summary>
+    public string Title { get; private set; }
+
+    /// <summary>Description de l'offre (BR-650, BR-651).</summary>
+    public string Description { get; private set; }
+
+    /// <summary>Conditions de conservation (BR-651).</summary>
+    public string? StorageInfo { get; private set; }
+
+    /// <summary>Point de retrait (BR-691). Null tant qu'il n'est pas défini.</summary>
+    public PickupPoint? PickupPoint { get; private set; }
+
+    /// <summary>Début du créneau de retrait choisi par le vendeur (BR-673).</summary>
+    public DateTimeOffset? PickupFrom { get; private set; }
+
+    /// <summary>Fin du créneau de retrait choisi par le vendeur (BR-673).</summary>
+    public DateTimeOffset? PickupUntil { get; private set; }
+
+    /// <summary>Une offre retirée n'accepte plus de commandes (BR-671, BR-675).</summary>
+    public bool IsWithdrawn { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public IReadOnlyCollection<int> Allergens => _allergens;
 
     public MealId Id { get; }
 
@@ -128,6 +157,75 @@ public sealed class MealOffer
 
         return Result.Success();
     }
+    public Result Describe(
+        string title,
+        string description,
+        string? storageInfo)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            return Result.Failure(
+                new Error(
+                    "Offer.InvalidInput",
+                    "Title is required."));
+        }
+
+        Title = title.Trim();
+        Description = (description ?? string.Empty).Trim();
+        StorageInfo = string.IsNullOrWhiteSpace(storageInfo)
+            ? null
+            : storageInfo.Trim();
+
+        return Result.Success();
+    }
+
+    public Result SetPickup(
+        PickupPoint point,
+        DateTimeOffset from,
+        DateTimeOffset until)
+    {
+        ArgumentNullException.ThrowIfNull(point);
+
+        if (until <= from)
+        {
+            return Result.Failure(
+                new Error(
+                    "Offer.InvalidInput",
+                    "The pickup window must end after it starts."));
+        }
+
+        PickupPoint = point;
+
+        // Toujours en UTC : PostgreSQL (timestamptz) refuse les décalages non nuls.
+        PickupFrom = from.ToUniversalTime();
+        PickupUntil = until.ToUniversalTime();
+
+        return Result.Success();
+    }
+
+    public Result AddAllergen(Allergen allergen)
+    {
+        if (!Enum.IsDefined(allergen))
+        {
+            return Result.Failure(
+                new Error(
+                    "Offer.InvalidInput",
+                    "Unknown allergen."));
+        }
+
+        _allergens.Add((int)allergen);
+
+        return Result.Success();
+    }
+
+    public void Withdraw()
+    {
+        IsWithdrawn = true;
+    }
+
+    /// <summary>Une offre est commandable si elle n'est pas retirée et reste disponible (BR-202, BR-675).</summary>
+    public bool IsOrderable => !IsWithdrawn && AvailableQuantity > 0;
+
     public Result AddContainer(ServingContainerType container)
     {
         _providedContainers.Add((int)container);

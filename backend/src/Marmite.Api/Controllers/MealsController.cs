@@ -9,12 +9,13 @@ using Marmite.Contracts.Meals;
 using Marmite.Contracts.Meals.MealPortions;
 using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
-using Marmite.Infrastructure.Meals;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Marmite.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("api/meals")]
 public sealed class MealsController : ControllerBase
 {

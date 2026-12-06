@@ -1,11 +1,12 @@
 using Marmite.Application.Meals;
+using Marmite.Domain.Cooks;
 using Marmite.Domain.Meals;
 using Marmite.Persistence.Database;
 using Microsoft.EntityFrameworkCore;
 
 namespace Marmite.Infrastructure.Meals;
 
-public sealed class MealOfferRepository : IMealOfferRepository
+public sealed class MealOfferRepository : IMealOfferRepository, IMealOfferQueries
 {
     private readonly MarmiteDbContext _dbContext;
 
@@ -36,6 +37,35 @@ public sealed class MealOfferRepository : IMealOfferRepository
     public Task SaveChangesAsync(
         CancellationToken cancellationToken)
     {
-        return _dbContext.SaveChangesAsync(cancellationToken);
+        return _dbContext.SaveWithConflictMappingAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MealOffer>> ListOrderableAsync(
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext.MealOffers
+            .Where(offer => !offer.IsWithdrawn && offer.AvailableQuantity > 0)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MealOffer>> ListByCookAsync(
+        CookId cookId,
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext.MealOffers
+            .Where(offer => offer.CookId == cookId)
+            .OrderByDescending(offer => offer.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MealOffer>> GetManyAsync(
+        IReadOnlyCollection<MealId> ids,
+        CancellationToken cancellationToken)
+    {
+        var list = ids.ToList();
+
+        return await _dbContext.MealOffers
+            .Where(offer => list.Contains(offer.Id))
+            .ToListAsync(cancellationToken);
     }
 }

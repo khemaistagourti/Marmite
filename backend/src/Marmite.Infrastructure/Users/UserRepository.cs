@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Marmite.Infrastructure.Users;
 
-public sealed class UserRepository : IUserRepository
+public sealed class UserRepository : IUserRepository, IUserQueries
 {
     private readonly MarmiteDbContext _dbContext;
 
@@ -20,23 +20,59 @@ public sealed class UserRepository : IUserRepository
     {
         return _dbContext.Users
             .SingleOrDefaultAsync(
-                x => x.Id == id,
+                user => user.Id == id,
                 cancellationToken);
     }
 
-    public async Task AddAsync(
+    public Task AddAsync(
         User user,
         CancellationToken cancellationToken)
     {
-        await _dbContext.Users.AddAsync(
-            user,
-            cancellationToken);
+        return _dbContext.Users
+            .AddAsync(user, cancellationToken)
+            .AsTask();
     }
 
     public Task SaveChangesAsync(
         CancellationToken cancellationToken)
     {
-        return _dbContext.SaveChangesAsync(
-            cancellationToken);
+        return _dbContext.SaveWithConflictMappingAsync(cancellationToken);
+    }
+
+    public Task<User?> GetByEmailAsync(
+        string normalizedEmail,
+        CancellationToken cancellationToken)
+    {
+        return _dbContext.Users
+            .SingleOrDefaultAsync(
+                user => user.Email == normalizedEmail,
+                cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<User>> ListAsync(
+        UserStatus? status,
+        CancellationToken cancellationToken)
+    {
+        var query = _dbContext.Users.AsQueryable();
+
+        if (status is { } value)
+        {
+            query = query.Where(user => user.Status == value);
+        }
+
+        return await query
+            .OrderBy(user => user.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<User>> GetManyAsync(
+        IReadOnlyCollection<UserId> ids,
+        CancellationToken cancellationToken)
+    {
+        var list = ids.ToList();
+
+        return await _dbContext.Users
+            .Where(user => list.Contains(user.Id))
+            .ToListAsync(cancellationToken);
     }
 }

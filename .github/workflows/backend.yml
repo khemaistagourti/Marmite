@@ -1,0 +1,24 @@
+name: Backend
+
+on:
+  push:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/backend.yml']
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore Marmite.slnx
+      - run: dotnet build Marmite.slnx --no-restore -c Release
+      - run: dotnet test Marmite.slnx --no-build -c Release
+      - name: Image Docker
+        run: docker build -t marmite-api .

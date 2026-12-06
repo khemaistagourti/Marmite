@@ -1,0 +1,53 @@
+# Blueprint Render : API + site statique, gratuits (service web gratuit : mise en veille après
+# 15 min sans trafic ; réveil d'environ une minute).
+# Mode par défaut : stockage EN MÉMOIRE avec données de démonstration — rien à configurer côté base.
+# Les données sont perdues à chaque redémarrage. Pour une vraie base (Neon gratuit) :
+#   Persistence__Provider = Postgres  et  ConnectionStrings__MarmiteDatabase = <URL postgres://… de Neon>
+# Si Render ajoute un suffixe aux noms ci-dessous (nom déjà pris), mettre à jour API_URL et Cors__AllowedOrigins__0.
+
+services:
+  - type: web
+    name: marmite-api
+    runtime: docker
+    plan: free
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Persistence__Provider
+        value: InMemory
+      - key: Seed__Demo
+        value: "true"
+      - key: Jwt__Key
+        generateValue: true
+      - key: Admin__Email
+        sync: false
+      - key: Admin__Password
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        value: https://marmite-web.onrender.com
+      - key: ForwardedHeaders__Enabled
+        value: "true"
+      - key: Database__Initialization
+        value: EnsureCreated
+      - key: ConnectionStrings__MarmiteDatabase
+        sync: false
+
+  - type: web
+    name: marmite-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build && echo "{\"apiBaseUrl\":\"$API_URL\",\"useMock\":false}" > dist/marmite-web/browser/config.json
+    staticPublishPath: dist/marmite-web/browser
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: API_URL
+        value: https://marmite-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
