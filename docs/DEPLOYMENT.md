@@ -19,12 +19,12 @@ Navigateur ──► Frontend Angular (site statique)   Render (static) · Cloud
 
 Le fichier `render.yaml` (racine du dépôt) décrit l'API et le site. Par défaut l'API tourne avec le **stockage en mémoire et les données de démonstration** : rien à configurer côté base, et vous voyez l'application complète tout de suite. Les données sont perdues à chaque redémarrage (l'API s'endort après 15 min sans trafic).
 
-1. Poussez la branche sur GitHub, puis Render → *New* → *Blueprint* → choisissez le dépôt `Marmite`.
-2. Render demande les variables sans valeur par défaut : `Admin__Email` (ex. `admin@marmite.test`) et `Admin__Password` (≥ 8 caractères). Laissez `ConnectionStrings__MarmiteDatabase` vide pour l'instant.
-3. Déployez. Attendez le premier démarrage (build Docker de quelques minutes), puis ouvrez l'URL du site (`https://marmite-web.onrender.com`).
+1. Poussez la branche sur GitHub, puis Render → *New* → *Blueprint* → choisissez le dépôt `Marmite` et la branche `feature/business-rules`.
+2. Render demande les variables sans valeur par défaut : `Admin__Email` (ex. `admin@marmite.test`) et `Admin__Password` (≥ 8 caractères).
+3. Déployez. Attendez le premier démarrage (build Docker de quelques minutes), puis ouvrez l'URL du site (`https://marmite-kt-web.onrender.com`).
 4. Comptes de démonstration (mot de passe `demo1234`) : `client@marmite.test`, `vendeur@marmite.test`, `boulangerie@marmite.test`, `nadia@marmite.test`, `nouveau@marmite.test` (vendeur à valider). Administrateur : celui défini à l'étape 2.
 
-Si Render a ajouté un suffixe aux noms (nom déjà pris), corrigez deux variables : `API_URL` (service `marmite-web`) et `Cors__AllowedOrigins__0` (service `marmite-api`), puis redéployez le site.
+Si Render a ajouté un suffixe aux noms (nom déjà pris), corrigez deux variables : `API_URL` (service `marmite-kt-web`) et `Cors__AllowedOrigins__0` (service `marmite-kt-api`), puis redéployez le site.
 
 Plan gratuit Render : 750 h d'instance par mois ; l'API s'endort après 15 min sans trafic et met environ une minute à se réveiller ; système de fichiers éphémère.
 
@@ -33,7 +33,7 @@ Plan gratuit Render : 750 h d'instance par mois ; l'API s'endort après 15 min s
 Plan gratuit Neon : 1 Go de stockage, mise en veille après 5 min d'inactivité (réveil < 1 s), sans carte bancaire.
 
 1. Créez un projet Neon (région Europe) et copiez la **chaîne de connexion** (format `postgresql://utilisateur:motdepasse@hôte/base?sslmode=require`) : l'API accepte directement ce format.
-2. Sur Render, service `marmite-api`, variables :
+2. Sur Render, service `marmite-kt-api`, variables :
 
 | Variable | Valeur |
 |---|---|

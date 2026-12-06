@@ -3,11 +3,12 @@
 # Mode par défaut : stockage EN MÉMOIRE avec données de démonstration — rien à configurer côté base.
 # Les données sont perdues à chaque redémarrage. Pour une vraie base (Neon gratuit) :
 #   Persistence__Provider = Postgres  et  ConnectionStrings__MarmiteDatabase = <URL postgres://… de Neon>
+# (Noms volontairement uniques : les sous-domaines onrender.com sont globaux.)
 # Si Render ajoute un suffixe aux noms ci-dessous (nom déjà pris), mettre à jour API_URL et Cors__AllowedOrigins__0.
 
 services:
   - type: web
-    name: marmite-api
+    name: marmite-kt-api
     runtime: docker
     plan: free
     dockerContext: ./backend
@@ -28,16 +29,14 @@ services:
       - key: Admin__Password
         sync: false
       - key: Cors__AllowedOrigins__0
-        value: https://marmite-web.onrender.com
+        value: https://marmite-kt-web.onrender.com
       - key: ForwardedHeaders__Enabled
         value: "true"
       - key: Database__Initialization
         value: EnsureCreated
-      - key: ConnectionStrings__MarmiteDatabase
-        sync: false
 
   - type: web
-    name: marmite-web
+    name: marmite-kt-web
     runtime: static
     rootDir: frontend
     buildCommand: npm ci && npm run build && echo "{\"apiBaseUrl\":\"$API_URL\",\"useMock\":false}" > dist/marmite-web/browser/config.json
@@ -46,7 +45,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: API_URL
-        value: https://marmite-api.onrender.com
+        value: https://marmite-kt-api.onrender.com
     routes:
       - type: rewrite
         source: /*
