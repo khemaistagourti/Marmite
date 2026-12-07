@@ -9,7 +9,7 @@ Le serveur reste la source de vérité (BR-012, BR-620) : l'interface affiche le
 ```bash
 npm install
 npm start          # http://localhost:4200
-npm test           # 69 tests (Vitest)
+npm test           # 71 tests (Vitest)
 npm run build      # production → dist/marmite-web/browser
 ```
 
@@ -53,3 +53,11 @@ src/app/
 ## Tests
 
 `mock-api.spec.ts` encode les règles de `BUSINESS-RULES.md` (nommées `BR-xxx`) : il sert de spécification exécutable pour le backend (voir `../docs/BACKEND-STATUS.md`).
+
+## Référencement (SEO)
+
+- `SeoService` pose titre, description, canonical, robots et Open Graph à chaque navigation (données `data.seo` des routes ; `noindex` pour les pages privées).
+- Les pages éditoriales sont **prérendues** au build (`src/app/app.routes.server.ts`, sortie statique) ; le reste est rendu dans le navigateur.
+- `npm run build` exécute `scripts/post-build.mjs` : crée `index.html` (accueil) et `404.html` (repli SPA) à partir de `index.csr.html`.
+- `npm run set:url -- https://www.mondomaine.fr` remplace l'URL publique (canonical, JSON-LD, robots, sitemap).
+- Identité légale du site : `src/app/core/site.ts`.

@@ -82,9 +82,17 @@ interface NavLink {
             </div>
           </section>
         }
-        <p style="margin: 0">
-          Marmite — valoriser l’offre alimentaire locale. Les règles métier sont appliquées par le
-          serveur ; cette interface ne fait que les afficher.
+        <nav class="footer-links" aria-label="Informations">
+          <a routerLink="/comment-ca-marche">Comment ça marche</a>
+          <a routerLink="/devenir-vendeur">Devenir vendeur</a>
+          <a routerLink="/faq">FAQ</a>
+          <a routerLink="/mentions-legales">Mentions légales</a>
+          <a routerLink="/confidentialite">Confidentialité</a>
+          <a routerLink="/cookies">Cookies</a>
+          <a routerLink="/cgu">Conditions d’utilisation</a>
+        </nav>
+        <p style="margin: 0.6rem 0 0">
+          Marmite — des repas locaux à emporter, des surplus et des invendus près de chez vous.
         </p>
       </div>
     </footer>
@@ -125,7 +133,11 @@ export class App {
           { path: '/orders', label: 'Mes commandes' },
         ];
       default:
-        return [{ path: '/', label: 'Offres autour de moi', exact: true }];
+        return [
+          { path: '/', label: 'Offres autour de moi', exact: true },
+          { path: '/comment-ca-marche', label: 'Comment ça marche' },
+          { path: '/devenir-vendeur', label: 'Devenir vendeur' },
+        ];
     }
   });
 

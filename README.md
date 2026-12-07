@@ -35,3 +35,4 @@ API=http://localhost:5034 python3 backend/tests/e2e/smoke_flow.py   # parcours d
 - [Contrat d'API](docs/API-CONTRACT.md)
 - [État du backend et points à valider](docs/BACKEND-STATUS.md)
 - [Déploiement gratuit (Render + Neon)](docs/DEPLOYMENT.md)
+- [Plan de lancement : domaine .fr, SEO, publicité, légal](docs/LAUNCH-PLAN.md)

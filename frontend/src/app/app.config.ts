@@ -16,6 +16,7 @@ import { authInterceptor } from './core/auth.interceptor';
 import { APP_CONFIG, AppConfig } from './core/config';
 import { HttpMarmiteApi } from './core/http-api';
 import { MockMarmiteApi } from './core/mock-api';
+import { SeoService } from './core/seo.service';
 
 registerLocaleData(localeFr);
 
@@ -37,6 +38,7 @@ export function buildAppConfig(config: AppConfig): ApplicationConfig {
         useFactory: () => (config.useMock ? inject(MockMarmiteApi) : inject(HttpMarmiteApi)),
       },
       provideAppInitializer(() => inject(AuthService).restore()),
+      provideAppInitializer(() => inject(SeoService).start()),
     ],
   };
 }

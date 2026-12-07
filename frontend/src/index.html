@@ -2,14 +2,55 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Marmite — repas locaux à emporter</title>
+  <title>Marmite — repas locaux à emporter, surplus et invendus près de chez vous</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Marmite valorise l'offre alimentaire locale : repas à emporter, surplus et invendus près de chez vous.">
+  <meta name="description" content="Marmite met en relation restaurants, boulangeries, traiteurs et cuisiniers locaux avec les habitants du quartier : repas à emporter, surplus et invendus à petit prix, retrait sur place.">
   <meta name="theme-color" content="#c4472f">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Marmite">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Marmite — repas locaux à emporter, surplus et invendus près de chez vous">
+  <meta property="og:description" content="Repas à emporter, surplus et invendus à petit prix, proposés par les commerçants et cuisiniers de votre quartier.">
+  <meta property="og:image" content="https://marmite-kt-web.onrender.com/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Marmite",
+        "url": "https://marmite-kt-web.onrender.com/",
+        "inLanguage": "fr-FR"
+      },
+      {
+        "@type": "Organization",
+        "name": "Marmite",
+        "url": "https://marmite-kt-web.onrender.com/",
+        "logo": "https://marmite-kt-web.onrender.com/icon-512.png"
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <!-- Contenu visible avant le démarrage de l'application, et lu par les robots sans JavaScript. -->
+    <div class="container" style="padding-top: 1.5rem">
+      <h1>Marmite — repas locaux à emporter, surplus et invendus</h1>
+      <p>
+        Restaurants, boulangeries, traiteurs et cuisiniers de votre quartier proposent leurs
+        portions et leurs invendus à petit prix. Réservez en ligne, retirez sur place.
+      </p>
+      <p>
+        <a href="/comment-ca-marche">Comment ça marche</a> ·
+        <a href="/devenir-vendeur">Devenir vendeur</a> · <a href="/faq">FAQ</a>
+      </p>
+    </div>
+  </app-root>
 </body>
 </html>

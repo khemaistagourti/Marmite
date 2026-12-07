@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /orders
+Disallow: /cook
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://marmite-kt-web.onrender.com/sitemap.xml

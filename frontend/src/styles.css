@@ -638,3 +638,35 @@ table.table {
     font-size: 1.8rem;
   }
 }
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+.footer-links a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.footer-links a:hover {
+  color: var(--brand-dark);
+}
+article.stack ol,
+article.stack ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+article.stack li + li {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .site-nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .user-box {
+    margin-left: auto;
+  }
+}
