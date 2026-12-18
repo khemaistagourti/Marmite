@@ -6,7 +6,7 @@
 
 | Sujet | État |
 |---|---|
-| API .NET + front Angular | En ligne en test sur Render (gratuit) : `marmite-kt-web.onrender.com` |
+| API .NET + front Angular | En ligne en test sur Render (gratuit) : `marmite-voisin.fr` (ancienne adresse `marmite-kt-web.onrender.com`) |
 | Règles métier (commandes, code de retrait, expiration, rôles) | Implémentées et testées (261 tests unitaires, 11 d'intégration, parcours E2E) |
 | Paiement | **Simulé** (aucun débit) |
 | Données | **En mémoire** : remises à zéro à chaque redémarrage |

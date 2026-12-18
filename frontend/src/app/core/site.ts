@@ -5,7 +5,7 @@
 export const SITE = {
   name: 'Marmite',
   /** URL publique canonique, sans slash final. À remplacer par le .fr une fois acheté. */
-  url: 'https://marmite-kt-web.onrender.com',
+  url: 'https://marmite-voisin.fr',
   tagline: 'Repas locaux à emporter, surplus et invendus près de chez vous',
   description:
     'Marmite met en relation restaurants, boulangeries, traiteurs et cuisiniers locaux avec les habitants du quartier : repas à emporter, surplus et invendus à petit prix, retrait sur place.',

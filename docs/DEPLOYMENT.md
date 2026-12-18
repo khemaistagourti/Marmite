@@ -80,7 +80,7 @@ En développement, l'administrateur est `admin@marmite.test` / `admin1234` (mêm
 | `Payments__Provider` | `Fake` (paiement simulé) ou `Stripe` (paiement en ligne, BR-524) | `Fake` |
 | `Stripe__SecretKey` | clé secrète Stripe (`sk_test_…` en test) — **secret**, requise si `Stripe` | — |
 | `Stripe__WebhookSecret` | secret de signature du webhook (`whsec_…`) — **secret**, requis si `Stripe` | — |
-| `Stripe__FrontendBaseUrl` | adresse publique du site (retour après paiement), ex. `https://marmite-kt-web.onrender.com` | — |
+| `Stripe__FrontendBaseUrl` | adresse publique du site (retour après paiement), ex. `https://marmite-voisin.fr` | — |
 | `PORT` | port d'écoute fourni par l'hébergeur | `8080` (image) |
 
 ## Ce qu'il faut savoir

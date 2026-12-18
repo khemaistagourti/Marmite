@@ -6,4 +6,4 @@ Disallow: /admin
 Disallow: /login
 Disallow: /register
 
-Sitemap: https://marmite-kt-web.onrender.com/sitemap.xml
+Sitemap: https://marmite-voisin.fr/sitemap.xml
