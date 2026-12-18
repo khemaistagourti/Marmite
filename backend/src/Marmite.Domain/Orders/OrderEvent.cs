@@ -6,6 +6,7 @@ public static class OrderEventTypes
     public const string Created = "OrderCreated";
     public const string PaymentValidated = "PaymentValidated";
     public const string PaymentRefunded = "PaymentRefunded";
+    public const string PaymentRequiresIntervention = "PaymentRequiresIntervention";
     public const string Cancelled = "OrderCancelled";
     public const string LineAllocated = "LineAllocated";
     public const string Confirmed = "OrderConfirmed";

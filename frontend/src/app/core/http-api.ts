@@ -19,6 +19,7 @@ import {
   OrderEvent,
   OrderStatus,
   PaymentMethod,
+  PaymentProvider,
   PaymentStatus,
   RegisterRequest,
   UserAction,
@@ -103,6 +104,14 @@ export class HttpMarmiteApi extends MarmiteApi {
   }
   payOrder(orderId: string, method: PaymentMethod): Observable<void> {
     return this.action(`orders/${orderId}/pay`, { method });
+  }
+  paymentProvider(): Observable<PaymentProvider> {
+    return this.get<{ provider: PaymentProvider }>('payments/config').pipe(map((c) => c.provider));
+  }
+  startCheckout(orderId: string, method: PaymentMethod): Observable<string> {
+    return this.post<{ url: string }>(`orders/${orderId}/checkout`, { method }).pipe(
+      map((r) => r.url),
+    );
   }
   cancelOrder(orderId: string): Observable<void> {
     return this.action(`orders/${orderId}/cancel`);

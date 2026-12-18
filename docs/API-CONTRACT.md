@@ -73,7 +73,10 @@ CreateOfferRequest { title, description, type, availableQuantity, price, allerge
 | GET | `/api/orders/mine` | `Customer` | Mes commandes |
 | GET | `/api/orders/{orderId}` | propriétaire / vendeur concerné / admin | `OrderDto`. `pickupCode` **uniquement pour le client propriétaire** (BR-403). |
 | GET | `/api/orders/{orderId}/events` | idem | Journal `OrderEvent[]` (BR-602) |
-| POST | `/api/orders/{orderId}/pay` | `Customer` propriétaire | `{ method }` → `OrderDto`. **Paiement simulé en v1** ; branchable sur un PSP (BR-010). |
+| POST | `/api/orders/{orderId}/pay` | `Customer` propriétaire | `{ method }` → `OrderDto`. **Paiement simulé en v1** (refusé avec `Payment.UseCheckout` quand Stripe est actif) ; branchable sur un PSP (BR-010). |
+| POST | `/api/orders/{orderId}/checkout` | `Customer` propriétaire | `{ method: "Card" }` → `{ url }` : page de paiement sécurisée du prestataire (rediriger le client). Disponible seulement avec `Payments__Provider=Stripe` ; retour sur `/orders/{id}?payment=success\|cancelled`. Le paiement n'est validé que par le webhook (BR-524). |
+| GET | `/api/payments/config` | public | `{ provider: "Fake" \| "Stripe" }` : le front sait s'il faut rediriger. |
+| POST | `/api/payments/stripe/webhook` | signature Stripe (pas de jeton) | Confirmation de paiement : `400` si la signature est absente, fausse ou trop ancienne ; `200` sinon (idempotent, BR-524). |
 | POST | `/api/orders/{orderId}/cancel` | client ou vendeur | Autorisé en `Pending`/`Confirmed` ; libère la quantité et rembourse si payé (BR-541, BR-542). Refusé ensuite (BR-437). |
 | GET | `/api/cook/orders?status` | `Cook` | Commandes du vendeur |
 | POST | `/api/orders/{orderId}/allocate` | `Cook` concerné | `{ quantity }` (BR-304..306) |

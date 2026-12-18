@@ -12,7 +12,7 @@
 | Offres | Titre, description, allergènes (14), conservation, point de retrait, créneau, retrait d'offre, recherche par proximité (haversine, 5 km par défaut, plafond configurable), vendeurs actifs uniquement | BR-231..235, BR-675..677 |
 | Commandes | Identifiant technique (Guid) distinct du code de retrait ; code à 6 chiffres tiré avec un générateur cryptographique, visible du seul client propriétaire ; stock réservé à la création ; prix figé | BR-410..415 |
 | Cycle de vie | allocation → confirmation → prête → remise ; expiration à 30 min, remise tardive jusqu'à 4 h ; verrouillage du code après 5 essais ; journal d'événements | BR-300..441, BR-406 |
-| Paiement | Simulé derrière `IPaymentGateway` (remplaçable par un vrai prestataire) ; annulation avec remboursement et restitution du stock | BR-505, BR-543/544 |
+| Paiement | Simulé par défaut derrière `IPaymentGateway` ; **Stripe Checkout** activable (`Payments__Provider=Stripe`) : page de paiement hébergée, confirmation par webhook signé idempotent, remboursement automatique d'un paiement inutilisable ; annulation avec remboursement et restitution du stock | BR-505, BR-524, BR-543/544 |
 | Exploitation | CORS, limitation des tentatives de connexion (par IP), format d'erreur `{ code, message }`, conflit de concurrence → 409, expiration automatique en tâche de fond, `Dockerfile`, `docker-compose`, `render.yaml`, journaux sans secret | BR-012, BR-013, BR-711 |
 
 Écart du plan initial corrigé : le mot de passe de la base n'est plus écrit dans les journaux.
@@ -45,6 +45,8 @@ Dans l'espace de travail de Claude, **sans accès à NuGet** (donc sans EF Core 
 | CORS, limitation de débit, JSON invalide, jeton invalide | conformes |
 
 ## 4. Ce qui n'a PAS pu être vérifié — à faire chez vous (15 minutes)
+
+**Paiement Stripe (ajouté le 18 décembre 2026)** — vérifié : 287 tests unitaires au total (dont la signature des webhooks et tout le cycle de confirmation / remboursement), et `backend/tests/e2e/payments_flow.py` contre l'API réelle en mode Stripe (webhook non signé ou périmé refusé, paiement direct interdit, rejeu sans double paiement). **Non vérifié** : les appels HTTP réels vers l'API de Stripe (création de la session, remboursement) — pas de clé ni d'accès réseau dans l'espace de travail. Avec une clé **de test** : `STRIPE_LIVE_TEST=1 API=… WEBHOOK_SECRET=… python3 backend/tests/e2e/payments_flow.py`, puis un paiement avec la carte de test Stripe `4242 4242 4242 4242`.
 
 La couche PostgreSQL et l'image Docker n'ont jamais été compilées ni exécutées : l'espace de travail n'a ni NuGet ni base. Elles sont écrites avec soin mais **à valider** :
 

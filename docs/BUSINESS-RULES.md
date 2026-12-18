@@ -1372,3 +1372,16 @@ Cancelled
    ├── quantité restituée à l'offre
    └── paiement validé → remboursé (tracé)
 ```
+
+---
+
+## BR-524 — Le paiement en ligne est confirmé par le prestataire, jamais par le navigateur
+
+Quand un prestataire de paiement réel est activé (`Payments__Provider=Stripe`), le client règle sur la page sécurisée du prestataire : Marmite ne voit ni ne stocke aucune donnée de carte.
+
+Une commande n'est marquée payée (`Validated`) que lorsque le prestataire le confirme par un message **signé** (webhook). Un client ne peut jamais se déclarer payé : l'appel de paiement simulé est refusé dans ce mode (`Payment.UseCheckout`).
+
+La confirmation est idempotente (un même message reçu deux fois ne paie pas deux fois). Un paiement qui arrive pour une commande qui ne peut plus le recevoir (annulée, terminée, inconnue) est **remboursé automatiquement** et tracé dans le journal de la commande (`PaymentRequiresIntervention`, `PaymentRefunded`). Un remboursement qui échoue fait refuser la confirmation pour que le prestataire la renvoie.
+
+Périmètre v1 du paiement en ligne : carte bancaire uniquement (BR-520) ; carte restaurant (BR-521) reste à brancher. La répartition des fonds entre plateforme et vendeurs n'est pas incluse (voir `LAUNCH-PLAN.md`).
+

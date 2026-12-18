@@ -73,6 +73,11 @@ public sealed class Order
 
     public PaymentMethod? PaymentMethod { get; private set; }
 
+    /// <summary>
+    /// Référence du paiement chez le prestataire (nécessaire pour le rembourser, BR-541).
+    /// </summary>
+    public string? PaymentReference { get; private set; }
+
     public DateTimeOffset? PaidAt { get; private set; }
 
     public DateTimeOffset? ReadyForPickupAt { get; private set; }
@@ -374,6 +379,15 @@ public sealed class Order
         PaidAt = now;
 
         return Result.Success();
+    }
+
+    /// <summary>Mémorise la référence du paiement chez le prestataire (BR-541).</summary>
+    public void AttachPaymentReference(string? reference)
+    {
+        if (!string.IsNullOrWhiteSpace(reference))
+        {
+            PaymentReference = reference.Trim();
+        }
     }
 
     public Result RequirePaymentIntervention()

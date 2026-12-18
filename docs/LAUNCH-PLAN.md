@@ -75,6 +75,8 @@ Je ne suis pas juriste : à faire valider.
 
 Le paiement simulé doit être remplacé par un prestataire **place de marché** (répartition entre vendeur et plateforme, vérification d'identité des vendeurs) : Stripe Connect, Mangopay ou Lemon Way par exemple. **Ce n'est pas gratuit** : commission par transaction. L'interface `IPaymentGateway` isole déjà ce changement dans le back-end.
 
+**État au 18 décembre 2026 :** premier jalon livré — paiement par carte via Stripe Checkout (mode test, voir `DEPLOYMENT.md` et BR-524) : toutes les sommes arriveraient sur le compte Stripe de l'exploitant. La **répartition vers les vendeurs** (Connect, vérification d'identité des vendeurs) reste à faire et à valider juridiquement avant d'encaisser pour le compte de tiers.
+
 ## 7. Ce qu'il faut durcir côté technique
 
 1. **Base permanente** : valider la couche EF Core/Postgres (non compilée à ce jour) sur ta machine (`dotnet test`, `docker compose up`), puis brancher **Neon** (gratuit) ; sauvegardes.

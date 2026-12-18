@@ -1,5 +1,6 @@
 using Marmite.Domain.Orders;
 using Marmite.Domain.Users;
+using Marmite.SharedKernel.Primitives;
 
 namespace Marmite.Application.Abstractions;
 
@@ -32,6 +33,12 @@ public sealed record PaymentOutcome(bool Succeeded, string? Reference, string? F
 /// </summary>
 public interface IPaymentGateway
 {
+    /// <summary>
+    /// Vrai quand le paiement se fait sur la page sécurisée du prestataire (redirection puis
+    /// confirmation par webhook). Dans ce cas, le paiement simulé direct est interdit (BR-522).
+    /// </summary>
+    bool UsesHostedCheckout => false;
+
     Task<PaymentOutcome> ChargeAsync(
         Order order,
         PaymentMethod method,
@@ -39,6 +46,30 @@ public interface IPaymentGateway
 
     Task<PaymentOutcome> RefundAsync(
         Order order,
+        CancellationToken cancellationToken);
+}
+
+public sealed record CheckoutSession(string Id, string Url);
+
+/// <summary>Réglages du retour depuis la page de paiement du prestataire.</summary>
+public sealed record CheckoutOptions(string FrontendBaseUrl);
+
+/// <summary>
+/// Paiement sur une page hébergée par le prestataire (ex. Stripe Checkout). Aucune donnée de
+/// carte ne transite par Marmite.
+/// </summary>
+public interface IHostedCheckoutGateway
+{
+    Task<Result<CheckoutSession>> CreateCheckoutAsync(
+        Order order,
+        string successUrl,
+        string cancelUrl,
+        CancellationToken cancellationToken);
+
+    /// <summary>Rembourse un paiement connu seulement par sa référence (commande introuvable ou inutilisable).</summary>
+    Task<PaymentOutcome> RefundReferenceAsync(
+        string paymentReference,
+        string idempotencyKey,
         CancellationToken cancellationToken);
 }
 

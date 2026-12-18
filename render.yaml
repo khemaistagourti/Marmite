@@ -30,6 +30,15 @@ services:
         sync: false
       - key: Cors__AllowedOrigins__0
         value: https://marmite-kt-web.onrender.com
+      # Paiement : Fake = simulé. Pour Stripe, voir docs/DEPLOYMENT.md (clés à saisir dans Render, jamais ici).
+      - key: Payments__Provider
+        value: Fake
+      - key: Stripe__SecretKey
+        sync: false
+      - key: Stripe__WebhookSecret
+        sync: false
+      - key: Stripe__FrontendBaseUrl
+        value: https://marmite-kt-web.onrender.com
       - key: ForwardedHeaders__Enabled
         value: "true"
       - key: Database__Initialization

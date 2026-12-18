@@ -38,6 +38,8 @@ export type OrderStatus =
   | 'Cancelled';
 export type PaymentStatus = 'Initiated' | 'Validated' | 'Failed' | 'Refunded' | 'RequiresIntervention';
 export type PaymentMethod = 'Card' | 'MealVoucher';
+/** Mode de paiement actif côté serveur : simulé (`Fake`) ou page de paiement Stripe. */
+export type PaymentProvider = 'Fake' | 'Stripe';
 
 export interface AuthUser {
   id: string;

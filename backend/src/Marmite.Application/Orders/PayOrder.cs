@@ -41,6 +41,15 @@ public sealed class PayOrderHandler
             return access;
         }
 
+        // BR-522 : avec un vrai prestataire, seule la page de paiement sécurisée peut valider.
+        if (_gateway.UsesHostedCheckout)
+        {
+            return Result.Failure(
+                new Error(
+                    "Payment.UseCheckout",
+                    "Online payment goes through the secure checkout page."));
+        }
+
         if (!Enum.IsDefined(command.Method))
         {
             return Result.Failure(
@@ -83,6 +92,8 @@ public sealed class PayOrderHandler
                     "Order.PaymentFailed",
                     outcome.FailureReason ?? "The payment was refused."));
         }
+
+        order.AttachPaymentReference(outcome.Reference);
 
         var result = order.ValidatePayment(command.Method, now);
 

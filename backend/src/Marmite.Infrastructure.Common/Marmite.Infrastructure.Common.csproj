@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Marmite.Application\Marmite.Application.csproj" />
     <ProjectReference Include="..\Marmite.Domain\Marmite.Domain.csproj" />
     <ProjectReference Include="..\Marmite.SharedKernel\Marmite.SharedKernel.csproj" />

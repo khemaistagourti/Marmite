@@ -55,7 +55,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<HmacJwtTokenService>();
         services.AddSingleton<ITokenService>(sp => sp.GetRequiredService<HmacJwtTokenService>());
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
-        services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
+        AddPayments(services, configuration);
 
         var search = new OfferSearchOptions();
         configuration.GetSection("Offers").Bind(search);
@@ -72,6 +72,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<WithdrawOfferHandler>();
         services.AddScoped<CreateOrderHandler>();
         services.AddScoped<PayOrderHandler>();
+        services.AddScoped<StartCheckoutHandler>();
+        services.AddScoped<ConfirmHostedPaymentHandler>();
         services.AddScoped<CancelOrderHandler>();
         services.AddScoped<AllocateOrderLineHandler>();
         services.AddScoped<ConfirmOrderHandler>();
@@ -171,6 +173,33 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<OrderExpirationService>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Paiement : <c>Payments:Provider</c> = <c>Fake</c> (défaut, simulé — BR-505) ou
+    /// <c>Stripe</c> (page de paiement Stripe + webhook signé — BR-522). Les clés Stripe
+    /// manquantes font échouer le démarrage plutôt que d'accepter des paiements invalides.
+    /// </summary>
+    private static void AddPayments(IServiceCollection services, IConfiguration configuration)
+    {
+        var provider = configuration["Payments:Provider"] ?? "Fake";
+
+        if (!provider.Equals("Stripe", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<IPaymentGateway, FakePaymentGateway>();
+            services.AddSingleton(new CheckoutOptions(string.Empty));
+            return;
+        }
+
+        var stripe = new StripeOptions();
+        configuration.GetSection(StripeOptions.SectionName).Bind(stripe);
+        stripe.Validate();
+
+        services.AddSingleton(stripe);
+        services.AddSingleton(new CheckoutOptions(stripe.FrontendBaseUrl));
+        services.AddSingleton<StripeWebhookVerifier>();
+        services.AddHttpClient<StripePaymentGateway>();
+        services.AddTransient<IPaymentGateway>(sp => sp.GetRequiredService<StripePaymentGateway>());
     }
 
     /// <summary>Pipeline HTTP commun.</summary>

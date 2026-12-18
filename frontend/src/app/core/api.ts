@@ -13,6 +13,7 @@ import {
   OrderEvent,
   OrderStatus,
   PaymentMethod,
+  PaymentProvider,
   PaymentStatus,
   RegisterRequest,
   UserAction,
@@ -45,6 +46,10 @@ export abstract class MarmiteApi {
   abstract getOrder(orderId: string): Observable<OrderDto>;
   abstract orderEvents(orderId: string): Observable<OrderEvent[]>;
   abstract payOrder(orderId: string, method: PaymentMethod): Observable<void>;
+  /** Paiement simulé ou en ligne ? Décidé par le serveur (BR-522). */
+  abstract paymentProvider(): Observable<PaymentProvider>;
+  /** Ouvre la page de paiement sécurisée : renvoie l'adresse vers laquelle rediriger le client. */
+  abstract startCheckout(orderId: string, method: PaymentMethod): Observable<string>;
   abstract cancelOrder(orderId: string): Observable<void>;
   abstract cookOrders(status?: OrderStatus): Observable<OrderDto[]>;
   abstract allocate(orderId: string, quantity: number): Observable<void>;

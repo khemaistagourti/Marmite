@@ -77,12 +77,26 @@ En développement, l'administrateur est `admin@marmite.test` / `admin1234` (mêm
 | `Orders__ExpirationIntervalSeconds` | fréquence du traitement d'expiration | `30` |
 | `RateLimiting__AuthPermitPerMinute` | tentatives de connexion/inscription par IP et par minute | `20` |
 | `ForwardedHeaders__Enabled` | derrière un proxy de confiance (Render…) : lit l'IP réelle | `false` |
+| `Payments__Provider` | `Fake` (paiement simulé) ou `Stripe` (paiement en ligne, BR-524) | `Fake` |
+| `Stripe__SecretKey` | clé secrète Stripe (`sk_test_…` en test) — **secret**, requise si `Stripe` | — |
+| `Stripe__WebhookSecret` | secret de signature du webhook (`whsec_…`) — **secret**, requis si `Stripe` | — |
+| `Stripe__FrontendBaseUrl` | adresse publique du site (retour après paiement), ex. `https://marmite-kt-web.onrender.com` | — |
 | `PORT` | port d'écoute fourni par l'hébergeur | `8080` (image) |
 
 ## Ce qu'il faut savoir
 
 - **Réveil lent** : API endormie (~1 min) puis base endormie (< 1 s). Acceptable pour une démo ou un lancement, pas pour une exploitation continue ; le palier payant le plus bas de Render supprime l'endormissement.
-- **Pas de paiement réel** : la v1 simule le paiement. Un vrai prestataire (carte, titres-restaurant) a des frais et des obligations contractuelles ; il se branche derrière `IPaymentGateway`.
+- **Paiement réel** : simulé par défaut. Stripe (carte bancaire) est prêt à activer, voir la section suivante. Les titres-restaurant ne sont pas couverts.
+
+## Activer le paiement Stripe (mode test d'abord)
+
+1. Créer un compte sur stripe.com ; rester en **mode test** (bascule en haut du tableau de bord).
+2. Clés API : copier la clé secrète de test (`sk_test_…`).
+3. Webhooks : ajouter un point de terminaison `https://<votre-api>/api/payments/stripe/webhook` pour les événements `checkout.session.completed` et `checkout.session.async_payment_succeeded` ; copier son secret de signature (`whsec_…`).
+4. Sur l'hébergeur de l'API (variables d'environnement, jamais dans le dépôt) : `Payments__Provider=Stripe`, `Stripe__SecretKey`, `Stripe__WebhookSecret`, `Stripe__FrontendBaseUrl`. L'API refuse de démarrer si une clé manque.
+5. Tester avec la carte `4242 4242 4242 4242` (n'importe quelle date future et CVC), puis `backend/tests/e2e/payments_flow.py`.
+
+**Avant d'encaisser de vrais euros** : base de données permanente (les commandes ne doivent pas disparaître au redémarrage), mentions légales renseignées, compte Stripe activé avec les justificatifs de l'exploitant, et décision sur la répartition des fonds vers les vendeurs (Stripe Connect), non incluse ici.
 - **Recherche d'adresse** : le frontend utilise la Base Adresse Nationale (api-adresse.data.gouv.fr), gratuite et sans clé, pour les adresses françaises.
 - **Alternative cohérente avec votre stack** : Azure App Service (niveau gratuit F1, quotas CPU journaliers) pour l'API — non vérifié ici.
 - **Secrets** : ne mettez jamais `Jwt__Key` ni les mots de passe dans le dépôt ; `render.yaml` génère la clé automatiquement.

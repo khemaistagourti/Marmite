@@ -124,6 +124,7 @@ export const EVENT_LABELS: Record<string, string> = {
   OrderCancelled: 'Commande annulée',
   PaymentValidated: 'Paiement validé',
   PaymentRefunded: 'Paiement remboursé',
+  PaymentRequiresIntervention: 'Paiement à vérifier',
 };
 
 const ORDER_TONES: Record<OrderStatus, Tone> = {

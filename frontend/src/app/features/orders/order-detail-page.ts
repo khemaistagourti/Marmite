@@ -23,7 +23,7 @@ import {
   friendlyError,
   keysOf,
 } from '../../core/labels';
-import { OrderDto, OrderEvent, OrderStatus, PaymentMethod } from '../../core/models';
+import { OrderDto, OrderEvent, OrderStatus, PaymentMethod, PaymentProvider } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { StatusBadge } from '../../shared/status-badge';
 
@@ -148,6 +148,13 @@ const STEPS: { status: OrderStatus; label: string }[] = [
           }
         </section>
 
+        @if (confirming()) {
+          <div class="alert info" role="status">
+            <span class="spinner"></span> Paiement en cours de confirmation par Stripe… cette page se met
+            à jour toute seule.
+          </div>
+        }
+
         <section class="card stack">
           <h2>Actions</h2>
 
@@ -160,7 +167,7 @@ const STEPS: { status: OrderStatus; label: string }[] = [
             <fieldset class="field">
               <legend>Moyen de paiement</legend>
               <div class="check-grid" style="margin-top: 0.25rem; flex-direction: column">
-                @for (m of methods; track m) {
+                @for (m of availableMethods(); track m) {
                   <label class="check">
                     <input type="radio" name="method" [value]="m" [checked]="method() === m" (change)="method.set(m)" />
                     {{ methodLabels[m] }}
@@ -171,9 +178,16 @@ const STEPS: { status: OrderStatus; label: string }[] = [
             <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="pay()">
               Payer {{ o.totalPrice | currency: 'EUR' }}
             </button>
-            <p class="muted small" style="margin: 0">
-              Paiement simulé dans cette version : aucun débit réel.
-            </p>
+            @if (provider() === 'Stripe') {
+              <p class="muted small" style="margin: 0">
+                Paiement sécurisé par Stripe : vous serez redirigé vers sa page de paiement.
+                Marmite ne voit jamais votre carte.
+              </p>
+            } @else {
+              <p class="muted small" style="margin: 0">
+                Paiement simulé dans cette version : aucun débit réel.
+              </p>
+            }
           }
 
           <!-- Vendeur : préparation -->
@@ -270,6 +284,8 @@ const STEPS: { status: OrderStatus; label: string }[] = [
 })
 export class OrderDetailPage {
   readonly id = input.required<string>();
+  /** `?payment=success|cancelled` : retour de la page de paiement sécurisée. */
+  readonly payment = input<string | undefined>();
 
   private readonly api = inject(MarmiteApi);
   private readonly auth = inject(AuthService);
@@ -287,9 +303,15 @@ export class OrderDetailPage {
   protected readonly busy = signal(false);
 
   protected readonly method = signal<PaymentMethod>('Card');
+  protected readonly provider = signal<PaymentProvider>('Fake');
+  protected readonly confirming = signal(false);
+  protected readonly availableMethods = computed(() =>
+    this.provider() === 'Stripe' ? this.methods.filter((m) => m === 'Card') : this.methods,
+  );
   protected readonly allocInput = signal<number | null>(null);
   protected readonly code = signal('');
 
+  private destroyed = false;
   private readonly now = signal(Date.now());
   private readonly skewMs = signal(0);
 
@@ -397,6 +419,20 @@ export class OrderDetailPage {
       untracked(() => void this.load(true));
     });
 
+    // Mode de paiement décidé par le serveur ; en cas d'erreur on garde le paiement simulé.
+    firstValueFrom(this.api.paymentProvider())
+      .then((p) => this.provider.set(p))
+      .catch(() => undefined);
+
+    effect(() => {
+      const outcome = this.payment();
+      if (outcome === 'success') {
+        untracked(() => void this.waitForPaymentConfirmation());
+      } else if (outcome === 'cancelled') {
+        untracked(() => this.toasts.info('Paiement annulé : vous pouvez réessayer quand vous voulez.'));
+      }
+    });
+
     effect(() => {
       if (this.windowElapsed()) {
         untracked(() => void this.load(false));
@@ -411,7 +447,10 @@ export class OrderDetailPage {
         void this.load(false);
       }
     }, 1000);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearInterval(timer);
+    });
   }
 
   protected fmt(ms: number): string {
@@ -425,7 +464,43 @@ export class OrderDetailPage {
   // ---------------------------------------------------------------- actions
 
   protected pay(): Promise<void> {
+    if (this.provider() === 'Stripe') {
+      return this.payOnline();
+    }
     return this.act(() => this.api.payOrder(this.id(), this.method()), 'Paiement validé.');
+  }
+
+  /** Redirige vers la page de paiement sécurisée ; la commande n'est validée que par Stripe (webhook). */
+  private async payOnline(): Promise<void> {
+    this.busy.set(true);
+    try {
+      const url = await firstValueFrom(this.api.startCheckout(this.id(), this.method()));
+      window.location.assign(url);
+    } catch (e) {
+      this.toasts.error(friendlyError(e));
+      this.busy.set(false);
+    }
+  }
+
+  /** Au retour de Stripe, le webhook peut arriver quelques secondes après : on patiente en vérifiant. */
+  private async waitForPaymentConfirmation(): Promise<void> {
+    this.confirming.set(true);
+    try {
+      for (let attempt = 0; attempt < 20 && !this.destroyed; attempt++) {
+        await this.load(false);
+        if (this.order()?.paymentStatus !== 'Initiated') {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+      }
+    } finally {
+      this.confirming.set(false);
+    }
+    if (this.order()?.paymentStatus === 'Validated') {
+      this.toasts.success('Paiement confirmé. Merci !');
+    } else if (this.order()?.paymentStatus === 'Initiated') {
+      this.toasts.info('Paiement en attente de confirmation : rechargez la page dans un instant.');
+    }
   }
 
   protected cancel(): Promise<void> {

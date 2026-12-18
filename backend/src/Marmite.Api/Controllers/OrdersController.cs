@@ -101,6 +101,29 @@ public sealed class OrdersController : MarmiteControllerBase
             cancellationToken);
     }
 
+    /// <summary>
+    /// Ouvre la page de paiement sécurisée (paiement en ligne). Le paiement n'est validé
+    /// que par la confirmation du prestataire (webhook), jamais par cet appel (BR-522).
+    /// </summary>
+    [HttpPost("{orderId:guid}/checkout")]
+    public Task<IActionResult> Checkout(
+        Guid orderId,
+        PayOrderRequest request,
+        [FromServices] StartCheckoutHandler handler,
+        CancellationToken cancellationToken)
+    {
+        return WithActor(async actor =>
+        {
+            var result = await handler.Handle(
+                new StartCheckoutCommand(actor, new OrderId(orderId), request.Method),
+                cancellationToken);
+
+            return result.IsFailure
+                ? Fail(result.Error)
+                : Ok(new CheckoutSessionDto(result.Value.Url));
+        });
+    }
+
     [HttpPost("{orderId:guid}/cancel")]
     public Task<IActionResult> Cancel(
         Guid orderId,

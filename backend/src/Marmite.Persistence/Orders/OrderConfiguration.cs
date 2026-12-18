@@ -53,6 +53,9 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
             .HasConversion<int>()
             .IsRequired();
 
+        builder.Property(x => x.PaymentReference)
+            .HasMaxLength(200);
+
         builder.Property(x => x.CreatedAt).IsRequired();
         builder.Property(x => x.PaidAt);
         builder.Property(x => x.ReadyForPickupAt);

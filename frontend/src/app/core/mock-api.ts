@@ -22,6 +22,7 @@ import {
   OrderEvent,
   OrderStatus,
   PaymentMethod,
+  PaymentProvider,
   PaymentStatus,
   PickupPoint,
   PickupWindow,
@@ -556,6 +557,16 @@ export class MockMarmiteApi extends MarmiteApi {
       order.payment = 'Validated';
       this.log(order, 'PaymentValidated', viewer.displayName);
     });
+  }
+
+  paymentProvider(): Observable<PaymentProvider> {
+    return this.run((): PaymentProvider => 'Fake');
+  }
+
+  startCheckout(_orderId: string, _method: PaymentMethod): Observable<string> {
+    return this.run((): string =>
+      fail('Payment.CheckoutUnavailable', 'Le paiement en ligne est indisponible en démonstration.'),
+    );
   }
 
   cancelOrder(orderId: string): Observable<void> {
