@@ -21,7 +21,7 @@ services:
       - key: Persistence__Provider
         value: InMemory
       - key: Seed__Demo
-        value: "true"
+        value: "false"
       - key: Jwt__Key
         generateValue: true
       - key: Admin__Email
