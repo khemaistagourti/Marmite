@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /orders
+Disallow: /cook
+Disallow: /admin
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://marmite-voisin.fr/sitemap.xml

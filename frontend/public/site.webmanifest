@@ -1,0 +1,14 @@
+{
+  "name": "Marmite",
+  "short_name": "Marmite",
+  "description": "Repas locaux à emporter, surplus et invendus près de chez vous",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbf6ef",
+  "theme_color": "#c4472f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
