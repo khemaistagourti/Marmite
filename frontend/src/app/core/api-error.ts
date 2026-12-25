@@ -23,7 +23,7 @@ interface ErrorBody {
 function defaultMessage(status: number): string {
   switch (status) {
     case 0:
-      return 'Le serveur est injoignable. Vérifiez votre connexion.';
+      return 'Le serveur est injoignable pour le moment (il se réveille peut-être). Réessayez dans une minute.';
     case 401:
       return 'Connexion requise.';
     case 403:
@@ -40,7 +40,11 @@ export function toApiError(err: unknown): ApiError {
     return err;
   }
   if (err instanceof HttpErrorResponse) {
-    const body = (typeof err.error === 'object' ? err.error : null) as ErrorBody | null;
+    // Statut 0 = le navigateur n'a pas pu joindre le serveur (réveil de l'hébergement gratuit,
+    // coupure réseau) : le corps est alors une TypeError « Failed to fetch », à ne pas afficher.
+    const body = (
+      err.status !== 0 && typeof err.error === 'object' ? err.error : null
+    ) as ErrorBody | null;
     const code = body?.code ?? body?.Code ?? `Http.${err.status}`;
     const message = body?.message ?? body?.Message ?? body?.title ?? defaultMessage(err.status);
     return new ApiError(code, message, err.status);

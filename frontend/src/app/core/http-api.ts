@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, catchError, map, retry, throwError, timer } from 'rxjs';
 import { toApiError } from './api-error';
 import { MarmiteApi } from './api';
 import { APP_CONFIG } from './config';
@@ -49,9 +49,18 @@ export class HttpMarmiteApi extends MarmiteApi {
   }
 
   private get<T>(path: string, params?: Params): Observable<T> {
-    return this.http
-      .get<T>(this.url(path), { params: this.params(params) })
-      .pipe(catchError((e) => throwError(() => toApiError(e))));
+    return this.http.get<T>(this.url(path), { params: this.params(params) }).pipe(
+      // L'API gratuite s'endort : son réveil dure environ une minute. Les lectures (sans effet
+      // de bord) sont donc retentées quelques fois quand le serveur est injoignable.
+      retry({
+        count: 4,
+        delay: (e: unknown) =>
+          e instanceof HttpErrorResponse && e.status === 0
+            ? timer(10_000)
+            : throwError(() => e),
+      }),
+      catchError((e) => throwError(() => toApiError(e))),
+    );
   }
 
   private post<T>(path: string, body: unknown = {}): Observable<T> {

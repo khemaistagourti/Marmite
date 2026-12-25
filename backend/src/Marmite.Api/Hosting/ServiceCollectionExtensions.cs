@@ -219,6 +219,9 @@ public static class ServiceCollectionExtensions
             app.UseForwardedHeaders(forwarded);
         }
 
+        // CORS avant la gestion des exceptions : une réponse d'erreur (500) doit porter les
+        // en-têtes CORS, sinon le navigateur la masque derrière « Failed to fetch ».
+        app.UseCors();
         app.UseMiddleware<ExceptionHandlingMiddleware>();
 
         if (app.Configuration.GetValue("Https:Redirect", false))
@@ -226,7 +229,6 @@ public static class ServiceCollectionExtensions
             app.UseHttpsRedirection();
         }
 
-        app.UseCors();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();

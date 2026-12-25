@@ -59,6 +59,14 @@ describe('erreurs', () => {
     expect(error.message).toContain('injoignable');
   });
 
+  it("n'affiche pas le message brut « Failed to fetch » du navigateur", () => {
+    const error = toApiError(
+      new HttpErrorResponse({ status: 0, error: new TypeError('Failed to fetch') }),
+    );
+    expect(error.message).not.toContain('Failed to fetch');
+    expect(error.message).toContain('injoignable');
+  });
+
   it('traduit les refus métier connus en français', () => {
     expect(friendlyError(new ApiError('Order.PaymentNotValidated', 'x'))).toContain('paiement');
     expect(friendlyError(new ApiError('Inconnu.Code', 'message serveur'))).toBe('message serveur');
