@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ShareButtons } from '../../shared/share-buttons';
 
 /** Pages de contenu publiques : prérendues au build, donc lisibles par les moteurs de recherche. */
 
@@ -66,7 +67,7 @@ export class HowItWorksPage {}
 
 @Component({
   selector: 'app-become-seller-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ShareButtons],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="stack">
@@ -124,6 +125,19 @@ export class HowItWorksPage {}
         <a routerLink="/register" class="btn btn-primary">Créer mon compte vendeur</a>
         <a routerLink="/comment-ca-marche" class="btn">Comment ça marche</a>
       </div>
+
+      <section class="card stack">
+        <h2>Faites passer le mot</h2>
+        <p>
+          Un voisin, un ami ou un commerçant du coin cuisine de bons plats ? Envoyez-lui le lien,
+          ou imprimez une <a routerLink="/affiche">affiche avec QR code</a> pour la coller près de
+          chez vous.
+        </p>
+        <app-share-buttons
+          text="Tu cuisines de bons plats ? Vends tes portions à tes voisins, à moins de 5 km de chez toi, sur Marmite (gratuit pendant la bêta) :"
+          path="/devenir-vendeur"
+        />
+      </section>
     </article>
   `,
 })

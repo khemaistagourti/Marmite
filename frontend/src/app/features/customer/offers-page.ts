@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MarmiteApi } from '../../core/api';
 import { AppEvents } from '../../core/app-events';
 import { GeoService, PRESET_PLACES } from '../../core/geo.service';
@@ -9,10 +10,11 @@ import { MealType, OfferSummary } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { AddressPicker } from '../../shared/address-picker';
 import { OfferCard } from '../../shared/offer-card';
+import { ShareButtons } from '../../shared/share-buttons';
 
 @Component({
   selector: 'app-offers-page',
-  imports: [FormsModule, OfferCard, AddressPicker],
+  imports: [FormsModule, RouterLink, OfferCard, AddressPicker, ShareButtons],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="hero">
@@ -90,6 +92,17 @@ import { OfferCard } from '../../shared/offer-card';
             Essayez un autre lieu ou un autre filtre. Seules les offres retirables à proximité sont
             présentées comme locales.
           </p>
+          <p>
+            Marmite démarre : les premiers cuisiniers arrivent. Un voisin cuisine de bons plats ?
+            Aidez-le à nous rejoindre, ou lancez-vous vous-même.
+          </p>
+          <div class="stack" style="align-items: center">
+            <a routerLink="/devenir-vendeur" class="btn btn-primary">Je cuisine : devenir vendeur</a>
+            <app-share-buttons
+              text="Tu cuisines de bons plats ? Vends tes portions à tes voisins, à moins de 5 km de chez toi, sur Marmite (gratuit pendant la bêta) :"
+              path="/devenir-vendeur"
+            />
+          </div>
         </div>
       } @else {
         <p class="muted">

@@ -670,3 +670,12 @@ article.stack li + li {
     margin-left: auto;
   }
 }
+
+/* Impression (affiche) : on masque l'en-tête, le pied de page et tout ce qui est marqué no-print. */
+@media print {
+  .site-header,
+  .site-footer,
+  .no-print {
+    display: none !important;
+  }
+}

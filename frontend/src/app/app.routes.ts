@@ -37,6 +37,12 @@ export const routes: Routes = [
       import('./features/public/public-pages').then((m) => m.BecomeSellerPage),
   },
   {
+    path: 'affiche',
+    title: 'Affiche à imprimer — Marmite',
+    data: PRIVATE,
+    loadComponent: () => import('./features/public/poster-page').then((m) => m.PosterPage),
+  },
+  {
     path: 'faq',
     title: 'Questions fréquentes — Marmite',
     data: publicPage(

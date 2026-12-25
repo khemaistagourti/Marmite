@@ -85,6 +85,7 @@ interface NavLink {
         <nav class="footer-links" aria-label="Informations">
           <a routerLink="/comment-ca-marche">Comment ça marche</a>
           <a routerLink="/devenir-vendeur">Devenir vendeur</a>
+          <a routerLink="/affiche">Affiche à imprimer</a>
           <a routerLink="/faq">FAQ</a>
           <a routerLink="/mentions-legales">Mentions légales</a>
           <a routerLink="/confidentialite">Confidentialité</a>
