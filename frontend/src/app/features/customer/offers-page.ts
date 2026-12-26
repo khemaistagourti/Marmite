@@ -3,18 +3,19 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MarmiteApi } from '../../core/api';
 import { AppEvents } from '../../core/app-events';
-import { GeoService, PRESET_PLACES } from '../../core/geo.service';
-import { LOCAL_RADIUS_KM } from '../../core/config';
+import { GeoService } from '../../core/geo.service';
+import { DEFAULT_SEARCH_RADIUS_KM, SEARCH_RADII_KM } from '../../core/config';
 import { MEAL_TYPE_LABELS, friendlyError, keysOf } from '../../core/labels';
 import { MealType, OfferSummary } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { AddressPicker } from '../../shared/address-picker';
+import { MapPicker } from '../../shared/map-picker';
 import { OfferCard } from '../../shared/offer-card';
 import { ShareButtons } from '../../shared/share-buttons';
 
 @Component({
   selector: 'app-offers-page',
-  imports: [FormsModule, RouterLink, OfferCard, AddressPicker, ShareButtons],
+  imports: [FormsModule, RouterLink, OfferCard, AddressPicker, MapPicker, ShareButtons],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="hero">
@@ -27,28 +28,16 @@ import { ShareButtons } from '../../shared/share-buttons';
 
     <div class="card stack">
       <div class="toolbar">
-        <label class="field">
-          <span>Autour de</span>
-          <select
-            class="input"
-            [ngModel]="geo.location().label"
-            (ngModelChange)="selectPreset($event)"
-          >
-            @for (place of presets; track place.label) {
-              <option [value]="place.label">{{ place.label }}</option>
-            }
-            @if (!isPreset(geo.location().label)) {
-              <option [value]="geo.location().label">{{ geo.location().label }}</option>
-            }
-          </select>
-        </label>
-        <div class="field" style="min-width: 16rem">
-          <span>Ou une adresse</span>
-          <app-address-picker placeholder="Ex. 10 rue de Rivoli, Paris" (picked)="geo.set($event)" />
+        <div class="field" style="min-width: 16rem; flex: 1">
+          <span>Où cherchez-vous ?</span>
+          <app-address-picker placeholder="Ville ou adresse (ex. Lyon, Lille…)" (picked)="geo.set($event)" />
         </div>
         <button type="button" class="btn" (click)="locate()">📍 Ma position</button>
+        <button type="button" class="btn" [class.on]="showMap()" (click)="showMap.set(!showMap())">
+          🗺️ {{ showMap() ? 'Masquer la carte' : 'Choisir sur la carte' }}
+        </button>
         <label class="field" style="min-width: 8rem">
-          <span>Rayon</span>
+          <span>Autour de moi</span>
           <select class="input" [ngModel]="radius()" (ngModelChange)="radius.set(+$event)">
             @for (km of radii; track km) {
               <option [ngValue]="km">{{ km }} km</option>
@@ -56,6 +45,21 @@ import { ShareButtons } from '../../shared/share-buttons';
           </select>
         </label>
       </div>
+
+      @if (geo.location(); as place) {
+        <p class="small" style="margin: 0">
+          Zone de recherche : <strong>{{ place.label }}</strong>, dans un rayon de {{ radius() }} km.
+        </p>
+      }
+
+      @if (showMap()) {
+        <app-map-picker
+          [center]="geo.location()"
+          [radiusKm]="radius()"
+          [offers]="offers()"
+          (picked)="geo.set($event)"
+        />
+      }
 
       <div class="row">
         <button type="button" class="chip-btn" [class.on]="type() === ''" (click)="type.set('')">
@@ -81,7 +85,19 @@ import { ShareButtons } from '../../shared/share-buttons';
     </div>
 
     <section style="margin-top: 1.25rem" aria-live="polite">
-      @if (loading() && !offers().length) {
+      @if (!geo.location()) {
+        <div class="empty card stack">
+          <h2>Où voulez-vous manger ?</h2>
+          <p>
+            Marmite fonctionne partout en France. Tapez votre ville, utilisez votre position ou
+            touchez la carte pour voir les plats faits près de chez vous.
+          </p>
+          <div class="row" style="justify-content: center">
+            <button type="button" class="btn btn-primary" (click)="locate()">📍 Ma position</button>
+            <button type="button" class="btn" (click)="showMap.set(true)">🗺️ Choisir sur la carte</button>
+          </div>
+        </div>
+      } @else if (loading() && !offers().length) {
         <p class="empty"><span class="spinner"></span> Recherche des offres…</p>
       } @else if (error()) {
         <div class="alert bad">{{ error() }}</div>
@@ -99,7 +115,7 @@ import { ShareButtons } from '../../shared/share-buttons';
           <div class="stack" style="align-items: center">
             <a routerLink="/devenir-vendeur" class="btn btn-primary">Je cuisine : devenir vendeur</a>
             <app-share-buttons
-              text="Tu cuisines de bons plats ? Vends tes portions à tes voisins, à moins de 5 km de chez toi, sur Marmite (gratuit pendant la bêta) :"
+              text="Tu cuisines de bons plats ? Vends tes portions à tes voisins, à moins de 10 km de chez toi, sur Marmite (gratuit pendant la bêta) :"
               path="/devenir-vendeur"
             />
           </div>
@@ -107,7 +123,7 @@ import { ShareButtons } from '../../shared/share-buttons';
       } @else {
         <p class="muted">
           {{ offers().length }} offre{{ offers().length > 1 ? 's' : '' }} à moins de
-          {{ radius() }} km de « {{ geo.location().label }} »
+          {{ radius() }} km de « {{ geo.location()?.label }} »
         </p>
         <div class="grid">
           @for (offer of offers(); track offer.id) {
@@ -124,12 +140,13 @@ export class OffersPage {
   private readonly toasts = inject(ToastService);
   protected readonly geo = inject(GeoService);
 
-  protected readonly presets = PRESET_PLACES;
   protected readonly types = keysOf(MEAL_TYPE_LABELS);
   protected readonly typeLabels = MEAL_TYPE_LABELS;
-  protected readonly radii = [1, 2, 3, LOCAL_RADIUS_KM];
+  protected readonly radii = SEARCH_RADII_KM;
 
-  protected readonly radius = signal(LOCAL_RADIUS_KM);
+  protected readonly radius = signal(DEFAULT_SEARCH_RADIUS_KM);
+  /** La carte est ouverte d'office tant que le client n'a pas choisi de lieu. */
+  protected readonly showMap = signal(!this.geo.location());
   protected readonly type = signal<MealType | ''>('');
   protected readonly q = signal('');
   protected readonly draft = signal('');
@@ -147,19 +164,16 @@ export class OffersPage {
       const type = this.type();
       const q = this.q();
       this.events.refresh();
+      if (!location) {
+        untracked(() => {
+          this.requestId++;
+          this.offers.set([]);
+          this.loading.set(false);
+        });
+        return;
+      }
       untracked(() => this.load(location, radiusKm, type, q));
     });
-  }
-
-  protected isPreset(label: string): boolean {
-    return this.presets.some((p) => p.label === label);
-  }
-
-  protected selectPreset(label: string): void {
-    const place = this.presets.find((p) => p.label === label);
-    if (place) {
-      this.geo.set(place);
-    }
   }
 
   protected locate(): void {

@@ -31,7 +31,7 @@ import { shareUrl } from '../../core/share';
       <p class="kicker">Tu cuisines ?</p>
       <h2>Vends tes portions à tes voisins</h2>
       <p class="lead">
-        Tu choisis le plat, le prix et le créneau. Retrait sur place, à moins de 5 km de chez toi.
+        Tu choisis le plat, le prix et le créneau. Retrait sur place, à moins de 10 km de chez toi.
         Inscription gratuite pendant la bêta.
       </p>
       @if (qr(); as src) {

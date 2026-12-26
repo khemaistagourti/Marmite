@@ -24,7 +24,7 @@ import { ShareButtons } from '../../shared/share-buttons';
         <ol class="stack">
           <li>
             <strong>Trouvez une offre près de chez vous.</strong> Les offres affichées sont celles
-            dont le point de retrait se trouve à moins de 5 km de l’adresse choisie.
+            dont le point de retrait se trouve à moins de 10 km du lieu choisi : votre position, une ville, une adresse ou un point touché sur la carte. Marmite fonctionne partout en France.
           </li>
           <li>
             <strong>Réservez votre portion.</strong> La quantité est immédiatement mise de côté
@@ -134,7 +134,7 @@ export class HowItWorksPage {}
           chez vous.
         </p>
         <app-share-buttons
-          text="Tu cuisines de bons plats ? Vends tes portions à tes voisins, à moins de 5 km de chez toi, sur Marmite (gratuit pendant la bêta) :"
+          text="Tu cuisines de bons plats ? Vends tes portions à tes voisins, à moins de 10 km de chez toi, sur Marmite (gratuit pendant la bêta) :"
           path="/devenir-vendeur"
         />
       </section>
@@ -182,7 +182,7 @@ export class FaqPage {
     },
     {
       q: 'Dans quel rayon les offres sont-elles proposées ?',
-      a: 'Par défaut, une offre est proposée aux clients situés à moins de 5 km de son point de retrait. Vous pouvez changer l’adresse de recherche à tout moment.',
+      a: 'Une offre est proposée aux clients situés à moins de 10 km de son point de retrait, partout en France. Le client choisit son lieu (sa position, une ville, une adresse ou un point sur la carte) et un rayon de 1 à 10 km, et peut les changer à tout moment.',
     },
     {
       q: 'Le paiement est-il réel ?',

@@ -3,7 +3,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { GeoPoint, PRESET_PLACES } from '../../core/geo.service';
+import { GeoPoint } from '../../core/geo.service';
 import { ACTIVITY_LABELS, friendlyError, keysOf } from '../../core/labels';
 import { ActivityType, RegisterRequest } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -88,15 +88,6 @@ import { AddressPicker } from '../../shared/address-picker';
             />
             @if (address(); as a) {
               <p class="small" style="margin: 0.4rem 0 0">Adresse retenue : {{ a.label }}</p>
-            } @else {
-              <p class="muted small" style="margin: 0.4rem 0 0">
-                Ou choisissez un lieu de démonstration :
-                @for (place of presets; track place.label) {
-                  <button type="button" class="chip-btn" (click)="address.set(place)">
-                    {{ place.label }}
-                  </button>
-                }
-              </p>
             }
           </div>
           <label class="field">
@@ -124,7 +115,6 @@ export class RegisterPage {
 
   protected readonly activityTypes = keysOf(ACTIVITY_LABELS);
   protected readonly activityLabels = ACTIVITY_LABELS;
-  protected readonly presets = PRESET_PLACES.slice(0, 3);
 
   protected readonly role = signal<'Customer' | 'Cook'>('Customer');
   protected readonly address = signal<GeoPoint | null>(null);

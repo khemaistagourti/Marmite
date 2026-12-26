@@ -8,7 +8,7 @@ export const SITE = {
   url: 'https://marmite-voisin.fr',
   tagline: 'Repas locaux à emporter, surplus et invendus près de chez vous',
   description:
-    'Marmite met en relation restaurants, boulangeries, traiteurs et cuisiniers locaux avec les habitants du quartier : repas à emporter, surplus et invendus à petit prix, retrait sur place.',
+    'Marmite met en relation restaurants, boulangeries, traiteurs et cuisiniers locaux avec les habitants du quartier, partout en France : repas à emporter, surplus et invendus à petit prix, retrait sur place.',
   locale: 'fr_FR',
   ogImage: '/og-image.png',
 

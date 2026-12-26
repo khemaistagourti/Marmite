@@ -485,6 +485,8 @@ Une offre située au-delà du périmètre applicable ne doit pas être présent�
 
 Le rayon de 5 km constitue la règle de référence initiale.
 
+> Décision produit du 26/12/2026 (lancement) : l'interface propose 1, 2, 3, 5 et 10 km, avec 10 km par défaut, partout en France, et le plafond configuré de l'API est de 10 km (`Offers__MaxRadiusKm`). La règle de référence de 5 km reste celle du code par défaut (BR-231).
+
 L'architecture doit permettre une évolution future du rayon sans remettre en cause le reste du domaine métier.
 
 ---

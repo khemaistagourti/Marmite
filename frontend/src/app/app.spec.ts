@@ -43,9 +43,21 @@ describe('App', () => {
     expect(el.textContent).toContain('Connexion');
   });
 
-  it('liste les offres locales sur la page d’accueil', async () => {
+  it('demande d’abord où chercher, sans imposer une ville', async () => {
+    const el = await render('/');
+    expect(el.textContent).toContain('Où voulez-vous manger ?');
+    expect(el.querySelectorAll('app-offer-card').length).toBe(0);
+    expect(el.textContent).not.toContain('Paris');
+  });
+
+  it('liste les offres autour du lieu choisi, dans un rayon de 10 km', async () => {
+    localStorage.setItem(
+      'marmite.location',
+      JSON.stringify({ label: 'Paris — Bastille', latitude: 48.8531, longitude: 2.3692 }),
+    );
     const el = await render('/');
     expect(el.querySelectorAll('app-offer-card').length).toBe(6);
+    expect(el.textContent).toContain('dans un rayon de 10 km');
   });
 
   it('adapte le menu au rôle vendeur et le redirige vers son espace', async () => {

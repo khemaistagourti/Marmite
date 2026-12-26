@@ -6,15 +6,6 @@ export interface GeoPoint {
   label: string;
 }
 
-/** Quelques lieux de départ pour la démo (Paris). */
-export const PRESET_PLACES: GeoPoint[] = [
-  { label: 'Paris — Bastille', latitude: 48.8531, longitude: 2.3692 },
-  { label: 'Paris — Le Marais', latitude: 48.8575, longitude: 2.362 },
-  { label: 'Paris — Belleville', latitude: 48.8723, longitude: 2.377 },
-  { label: 'Paris — Montmartre', latitude: 48.8867, longitude: 2.3431 },
-  { label: 'Paris — Gare de Lyon', latitude: 48.8443, longitude: 2.3744 },
-];
-
 const STORAGE_KEY = 'marmite.location';
 
 /** Distance à vol d'oiseau (haversine), en kilomètres (BR-232). */
@@ -43,7 +34,8 @@ function loadStored(): GeoPoint | null {
 
 @Injectable({ providedIn: 'root' })
 export class GeoService {
-  readonly location = signal<GeoPoint>(loadStored() ?? PRESET_PLACES[0]);
+  /** Lieu de recherche du client ; null tant qu'il n'en a pas choisi (partout en France). */
+  readonly location = signal<GeoPoint | null>(loadStored());
 
   set(point: GeoPoint): void {
     this.location.set(point);
@@ -97,5 +89,29 @@ export class GeoService {
       longitude: f.geometry.coordinates[0],
       latitude: f.geometry.coordinates[1],
     }));
+  }
+
+  /** Nom d'un lieu touché sur la carte (Base Adresse Nationale), sans bloquer si le service est lent. */
+  async reverse(latitude: number, longitude: number): Promise<string> {
+    const fallback = 'Point choisi sur la carte';
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3000);
+      const response = await fetch(
+        `https://api-adresse.data.gouv.fr/reverse/?lon=${longitude}&lat=${latitude}`,
+        { signal: controller.signal },
+      );
+      clearTimeout(timeout);
+      if (!response.ok) {
+        return fallback;
+      }
+      const data = (await response.json()) as {
+        features: { properties: { city?: string; label?: string } }[];
+      };
+      const props = data.features[0]?.properties;
+      return props?.city ? `Près de ${props.city}` : fallback;
+    } catch {
+      return fallback;
+    }
   }
 }
