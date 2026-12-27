@@ -3,6 +3,7 @@ using Marmite.Application.Cooks.ActivateCook;
 using Marmite.Application.Cooks.DeactivateCook;
 using Marmite.Application.Cooks.RejectCook;
 using Marmite.Application.Cooks.SuspendCook;
+using Marmite.Application.Meals;
 using Marmite.Application.Orders;
 using Marmite.Application.Users.ActivateUser;
 using Marmite.Application.Users.DeactivateUser;
@@ -133,6 +134,113 @@ public sealed class AdminController : MarmiteControllerBase
             var result = await queries.ListAllAsync(actor, orderStatus, payment, cancellationToken);
 
             return result.IsFailure ? Fail(result.Error) : Ok(result.Value);
+        });
+    }
+
+    /// <summary>
+    /// Chiffres clés pour l'administrateur : inscrits, vendeurs, offres publiées, commandes.
+    /// Calculé à partir des requêtes existantes, sans rien modifier en base.
+    /// </summary>
+    [HttpGet("stats")]
+    public Task<IActionResult> Stats(
+        [FromServices] AdminQueries queries,
+        [FromServices] OrderQueries orders,
+        [FromServices] IMealOfferQueries offers,
+        CancellationToken cancellationToken)
+    {
+        return WithActor(async actor =>
+        {
+            var users = await queries.ListUsersAsync(actor, null, cancellationToken);
+
+            if (users.IsFailure)
+            {
+                return Fail(users.Error);
+            }
+
+            var cooks = await queries.ListCooksAsync(actor, null, cancellationToken);
+
+            if (cooks.IsFailure)
+            {
+                return Fail(cooks.Error);
+            }
+
+            var allOrders = await orders.ListAllAsync(actor, null, null, cancellationToken);
+
+            if (allOrders.IsFailure)
+            {
+                return Fail(allOrders.Error);
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            var sinceWeek = now.AddDays(-7);
+
+            var offersTotal = 0;
+            var offersActive = 0;
+            var offersWithdrawn = 0;
+            var offersLast7Days = 0;
+            DateTimeOffset? latestOfferAt = null;
+
+            foreach (var cook in cooks.Value)
+            {
+                var cookOffers = await offers.ListByCookAsync(new CookId(cook.Id), cancellationToken);
+
+                foreach (var offer in cookOffers)
+                {
+                    offersTotal++;
+
+                    if (offer.IsWithdrawn)
+                    {
+                        offersWithdrawn++;
+                    }
+                    else if (offer.AvailableQuantity > 0 && (offer.PickupUntil is null || offer.PickupUntil > now))
+                    {
+                        offersActive++;
+                    }
+
+                    if (offer.CreatedAt >= sinceWeek)
+                    {
+                        offersLast7Days++;
+                    }
+
+                    if (latestOfferAt is null || offer.CreatedAt > latestOfferAt)
+                    {
+                        latestOfferAt = offer.CreatedAt;
+                    }
+                }
+            }
+
+            return Ok(new
+            {
+                generatedAt = now,
+                users = new
+                {
+                    total = users.Value.Count,
+                    last7Days = users.Value.Count(u => u.CreatedAt >= sinceWeek),
+                    latestAt = users.Value.Max(u => (DateTimeOffset?)u.CreatedAt),
+                    byRole = users.Value.GroupBy(u => u.Role).ToDictionary(g => g.Key, g => g.Count()),
+                    byStatus = users.Value.GroupBy(u => u.Status).ToDictionary(g => g.Key, g => g.Count()),
+                },
+                cooks = new
+                {
+                    total = cooks.Value.Count,
+                    byStatus = cooks.Value.GroupBy(c => c.Status).ToDictionary(g => g.Key, g => g.Count()),
+                },
+                offers = new
+                {
+                    total = offersTotal,
+                    active = offersActive,
+                    withdrawn = offersWithdrawn,
+                    last7Days = offersLast7Days,
+                    latestAt = latestOfferAt,
+                },
+                orders = new
+                {
+                    total = allOrders.Value.Count,
+                    last7Days = allOrders.Value.Count(o => o.CreatedAt >= sinceWeek),
+                    byStatus = allOrders.Value.GroupBy(o => o.Status).ToDictionary(g => g.Key, g => g.Count()),
+                    byPaymentStatus = allOrders.Value.GroupBy(o => o.PaymentStatus).ToDictionary(g => g.Key, g => g.Count()),
+                },
+            });
         });
     }
 

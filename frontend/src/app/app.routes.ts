@@ -149,7 +149,14 @@ export const routes: Routes = [
     path: 'admin',
     canActivate: [roleGuard('Admin')],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'cooks' },
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Marmite — tableau de bord',
+        data: PRIVATE,
+        loadComponent: () =>
+          import('./features/admin/admin-dashboard-page').then((m) => m.AdminDashboardPage),
+      },
       {
         path: 'cooks',
         title: 'Marmite — vendeurs',

@@ -6,6 +6,7 @@ import { distanceKm } from './geo.service';
 import {
   ActivityType,
   AdminCook,
+  AdminStats,
   AdminUser,
   Allergen,
   AuthSession,
@@ -683,6 +684,48 @@ export class MockMarmiteApi extends MarmiteApi {
       status: cook.status,
       createdAt: cook.createdAt,
     };
+  }
+
+  adminStats(): Observable<AdminStats> {
+    return this.run(() => {
+      this.requireRole('Admin');
+      const now = this.now().getTime();
+      const weekAgo = now - 7 * 24 * 3_600_000;
+      const count = <T>(items: T[], key: (item: T) => string): Record<string, number> => {
+        const result: Record<string, number> = {};
+        for (const item of items) {
+          result[key(item)] = (result[key(item)] ?? 0) + 1;
+        }
+        return result;
+      };
+      const newest = (dates: string[]): string | null =>
+        dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null;
+
+      return {
+        generatedAt: new Date(now).toISOString(),
+        users: {
+          total: this.users.length,
+          last7Days: this.users.filter((u) => Date.parse(u.createdAt) >= weekAgo).length,
+          latestAt: newest(this.users.map((u) => u.createdAt)),
+          byRole: count(this.users, (u) => u.role),
+          byStatus: count(this.users, (u) => u.status),
+        },
+        cooks: { total: this.cooks.length, byStatus: count(this.cooks, (c) => c.status) },
+        offers: {
+          total: this.offers.length,
+          active: this.offers.filter((o) => !o.withdrawn && o.availableQuantity > 0).length,
+          withdrawn: this.offers.filter((o) => o.withdrawn).length,
+          last7Days: this.offers.length,
+          latestAt: null,
+        },
+        orders: {
+          total: this.orders.length,
+          last7Days: this.orders.filter((o) => Date.parse(o.createdAt) >= weekAgo).length,
+          byStatus: count(this.orders, (o) => o.status),
+          byPaymentStatus: count(this.orders, (o) => o.payment),
+        },
+      };
+    });
   }
 
   adminCooks(status?: CookStatus): Observable<AdminCook[]> {

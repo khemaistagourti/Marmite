@@ -1,6 +1,7 @@
 import { Observable } from 'rxjs';
 import {
   AdminCook,
+  AdminStats,
   AdminUser,
   AuthSession,
   AuthUser,
@@ -58,6 +59,7 @@ export abstract class MarmiteApi {
   abstract complete(orderId: string, pickupCode: string): Observable<void>;
 
   // Administration
+  abstract adminStats(): Observable<AdminStats>;
   abstract adminCooks(status?: CookStatus): Observable<AdminCook[]>;
   abstract adminCookAction(cookId: string, action: CookAction): Observable<void>;
   abstract adminUsers(status?: UserStatus): Observable<AdminUser[]>;

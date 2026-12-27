@@ -124,6 +124,7 @@ export class App {
         ];
       case 'Admin':
         return [
+          { path: '/admin', label: 'Tableau de bord', exact: true },
           { path: '/admin/cooks', label: 'Vendeurs' },
           { path: '/admin/users', label: 'Utilisateurs' },
           { path: '/admin/orders', label: 'Commandes' },

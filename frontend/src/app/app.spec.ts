@@ -76,6 +76,17 @@ describe('App', () => {
     expect(TestBed.inject(Router).url).toBe('/');
   });
 
+  it('affiche le tableau de bord chiffré à l’administrateur', async () => {
+    const auth = TestBed.inject(AuthService);
+    await firstValueFrom(auth.login('admin@marmite.test', 'admin1234'));
+    const el = await render('/admin');
+    expect(TestBed.inject(Router).url).toBe('/admin');
+    expect(el.textContent).toContain('Tableau de bord');
+    expect(el.textContent).toContain('Inscrits');
+    expect(el.textContent).toContain('Offres publiées');
+    expect(el.textContent).toContain('Commandes');
+  });
+
   it('montre la validation en cours à un vendeur non encore validé', async () => {
     const auth = TestBed.inject(AuthService);
     await firstValueFrom(auth.login('nouveau@marmite.test', 'demo1234'));

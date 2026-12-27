@@ -185,3 +185,29 @@ export interface AdminUser {
 
 export type CookAction = 'activate' | 'reject' | 'suspend' | 'deactivate';
 export type UserAction = 'activate' | 'suspend' | 'deactivate';
+
+/** Chiffres clés affichés dans le tableau de bord administrateur. */
+export interface AdminStats {
+  generatedAt: string;
+  users: {
+    total: number;
+    last7Days: number;
+    latestAt: string | null;
+    byRole: Record<string, number>;
+    byStatus: Record<string, number>;
+  };
+  cooks: { total: number; byStatus: Record<string, number> };
+  offers: {
+    total: number;
+    active: number;
+    withdrawn: number;
+    last7Days: number;
+    latestAt: string | null;
+  };
+  orders: {
+    total: number;
+    last7Days: number;
+    byStatus: Record<string, number>;
+    byPaymentStatus: Record<string, number>;
+  };
+}

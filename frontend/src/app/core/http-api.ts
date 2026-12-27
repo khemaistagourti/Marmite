@@ -6,6 +6,7 @@ import { MarmiteApi } from './api';
 import { APP_CONFIG } from './config';
 import {
   AdminCook,
+  AdminStats,
   AdminUser,
   AuthSession,
   AuthUser,
@@ -141,6 +142,9 @@ export class HttpMarmiteApi extends MarmiteApi {
     return this.action(`orders/${orderId}/complete`, { pickupCode });
   }
 
+  adminStats(): Observable<AdminStats> {
+    return this.get('admin/stats');
+  }
   adminCooks(status?: CookStatus): Observable<AdminCook[]> {
     return this.get('admin/cooks', { status });
   }
